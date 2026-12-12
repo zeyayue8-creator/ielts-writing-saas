@@ -23,6 +23,7 @@ export function sanitizeUser(user: User) {
     role: user.role,
     isEmailVerified: user.isEmailVerified,
     isActivated: user.isActivated,
+    isDisabled: user.isDisabled,
     activatedAt: user.activatedAt,
     creditsFen: user.creditsFen,
     aiBillingMode: user.aiBillingMode,
@@ -55,6 +56,10 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
     if (!user) {
       res.status(401).json({ error: 'UNAUTHORIZED', message: '账号不存在，请重新登录。' });
+      return;
+    }
+    if (user.isDisabled && user.role !== 'admin') {
+      res.status(403).json({ error: 'ACCOUNT_DISABLED', message: '该账号已被站长冻结暂停，请联系管理员。' });
       return;
     }
     req.user = user;

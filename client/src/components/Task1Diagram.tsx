@@ -425,6 +425,13 @@ export const TASK1_DIAGRAM_SPECS: Record<string, DiagramSpec> = {
 };
 
 function LineChartSvg({ cfg }: { cfg: LineConfig }) {
+  const [hoverInfo, setHoverInfo] = useState<{
+    xLabel: string;
+    seriesName: string;
+    value: number;
+    color: string;
+  } | null>(null);
+
   const W = 540;
   const H = 290;
   const pad = { top: 28, right: 24, bottom: 42, left: 48 };
@@ -438,7 +445,14 @@ function LineChartSvg({ cfg }: { cfg: LineConfig }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="text-xs font-bold text-slate-800">{cfg.title}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-bold text-slate-800">{cfg.title}</div>
+        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+          {hoverInfo
+            ? `${hoverInfo.xLabel} · ${hoverInfo.seriesName}: ${hoverInfo.value}`
+            : '悬停/点击圆点查看精确数值'}
+        </span>
+      </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-lg border border-slate-100 bg-white">
         {/* Forecast shading if applicable */}
         {cfg.forecastFromIndex !== undefined && (
@@ -526,23 +540,54 @@ function LineChartSvg({ cfg }: { cfg: LineConfig }) {
                   points={dashedPts}
                 />
               )}
-              {s.values.map((v, i) => (
-                <g key={i}>
-                  <circle cx={xPos(i)} cy={yPos(v)} r={3.6} fill="#FFFFFF" stroke={s.color} strokeWidth={2} />
-                  {(i === 0 || i === s.values.length - 1 || i === split) && (
-                    <text
-                      x={xPos(i)}
-                      y={yPos(v) - 7}
-                      textAnchor="middle"
-                      fontSize="9"
-                      fontWeight="700"
-                      fill={s.color}
-                    >
-                      {v}
-                    </text>
-                  )}
-                </g>
-              ))}
+              {s.values.map((v, i) => {
+                const isActive =
+                  hoverInfo?.seriesName === s.name && hoverInfo?.xLabel === cfg.xLabels[i];
+                return (
+                  <g
+                    key={i}
+                    className="cursor-pointer"
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        xLabel: cfg.xLabels[i],
+                        seriesName: s.name,
+                        value: v,
+                        color: s.color
+                      })
+                    }
+                    onClick={() =>
+                      setHoverInfo({
+                        xLabel: cfg.xLabels[i],
+                        seriesName: s.name,
+                        value: v,
+                        color: s.color
+                      })
+                    }
+                  >
+                    <circle cx={xPos(i)} cy={yPos(v)} r={10} fill="transparent" />
+                    <circle
+                      cx={xPos(i)}
+                      cy={yPos(v)}
+                      r={isActive ? 5.5 : 3.6}
+                      fill={isActive ? s.color : '#FFFFFF'}
+                      stroke={s.color}
+                      strokeWidth={2}
+                    />
+                    {(isActive || i === 0 || i === s.values.length - 1 || i === split) && (
+                      <text
+                        x={xPos(i)}
+                        y={yPos(v) - (isActive ? 10 : 7)}
+                        textAnchor="middle"
+                        fontSize={isActive ? '10.5' : '9'}
+                        fontWeight="700"
+                        fill={s.color}
+                      >
+                        {v}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
             </g>
           );
         })}
@@ -562,6 +607,7 @@ function LineChartSvg({ cfg }: { cfg: LineConfig }) {
 }
 
 function GroupedBarSvg({ cfg }: { cfg: Omit<BarConfig, 'kind'> }) {
+  const [hoverBar, setHoverBar] = useState<{ cat: string; series: string; val: number } | null>(null);
   const W = 540;
   const H = 270;
   const pad = { top: 26, right: 20, bottom: 40, left: 44 };
@@ -574,7 +620,14 @@ function GroupedBarSvg({ cfg }: { cfg: Omit<BarConfig, 'kind'> }) {
 
   return (
     <div className="space-y-2">
-      <div className="text-xs font-bold text-slate-800">{cfg.title}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-bold text-slate-800">{cfg.title}</div>
+        {hoverBar && (
+          <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-white">
+            {hoverBar.cat} · {hoverBar.series}: {hoverBar.val}
+          </span>
+        )}
+      </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-lg border border-slate-100 bg-white">
         {cfg.yTicks.map((t) => (
           <g key={t}>
@@ -599,8 +652,21 @@ function GroupedBarSvg({ cfg }: { cfg: Omit<BarConfig, 'kind'> }) {
                 const y = yPos(val);
                 const h = pad.top + plotH - y;
                 return (
-                  <g key={s.name}>
-                    <rect x={x} y={y} width={barW} height={h} rx={2} fill={s.color} />
+                  <g
+                    key={s.name}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoverBar({ cat, series: s.name, val })}
+                    onClick={() => setHoverBar({ cat, series: s.name, val })}
+                  >
+                    <rect
+                      x={x}
+                      y={y}
+                      width={barW}
+                      height={h}
+                      rx={2}
+                      fill={s.color}
+                      opacity={hoverBar && (hoverBar.cat !== cat || hoverBar.series !== s.name) ? 0.65 : 1}
+                    />
                     <text x={x + barW / 2} y={y - 4} textAnchor="middle" fontSize="8.5" fontWeight="700" fill={s.color}>
                       {val}
                     </text>
@@ -732,18 +798,23 @@ function ProcessRenderer({ cfg }: { cfg: ProcessConfig }) {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {cfg.steps.map((s) => (
-          <div key={s.step} className="relative rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {cfg.steps.map((s, idx) => (
+          <div key={s.step} className="relative rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-[#1E3A5F]">
             <div className="flex items-center justify-between gap-1">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A5F] text-[10px] font-bold text-white">
                 {s.step}
               </span>
-              {s.badge && (
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-[#5B4FE9]">
-                  {s.badge}
-                </span>
-              )}
+              <div className="flex items-center gap-1">
+                {s.badge && (
+                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-[#5B4FE9]">
+                    {s.badge}
+                  </span>
+                )}
+                {idx < cfg.steps.length - 1 && (
+                  <span className="text-[11px] font-bold text-slate-400">→</span>
+                )}
+              </div>
             </div>
             <div className="mt-1.5 text-[11px] font-bold text-slate-900">{s.title}</div>
             <div className="mt-0.5 text-[10px] leading-snug text-slate-600">{s.detail}</div>
@@ -959,6 +1030,20 @@ function DiagramContent({ spec, zoomed }: { spec: DiagramSpec; zoomed?: boolean 
           </span>
         </div>
         <MapSvgPair mapId={spec.mapId} zoomed={zoomed} />
+        <div className="flex flex-wrap gap-3 pt-1 text-[10.5px] font-medium text-slate-600">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm border border-slate-400 bg-slate-200" />
+            原有设施 / 拆除对象
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm border border-amber-500 bg-amber-100" />
+            新增住宅 / 商业餐饮
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm border border-teal-500 bg-teal-100" />
+            公共扩建 / 交通设施
+          </span>
+        </div>
       </div>
     );
   }

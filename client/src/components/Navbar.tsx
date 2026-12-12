@@ -22,7 +22,7 @@ function daysUntil(dateStr: string): number {
 }
 
 export function Navbar() {
-  const { user, progress, setAiModalOpen, setAdminModalOpen, logout } = useAuth();
+  const { user, progress, setAiModalOpen, logout } = useAuth();
   const location = useLocation();
 
   const task2Done = SEED_DATA.levels.filter(
@@ -38,7 +38,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <header className="glass-nav sticky top-0 z-40">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
             <Link to={user?.isActivated ? '/task2' : '/'} className="flex items-center gap-2.5">
@@ -156,14 +156,17 @@ export function Navbar() {
                 )}
 
                 {user.role === 'admin' && (
-                  <button
-                    type="button"
-                    onClick={() => setAdminModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                  <Link
+                    to="/admin"
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                      isActive('/admin')
+                        ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                        : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    }`}
                   >
                     <Shield className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">站长管理</span>
-                  </button>
+                    <span className="hidden sm:inline">站长监测</span>
+                  </Link>
                 )}
 
                 <div className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 sm:flex">

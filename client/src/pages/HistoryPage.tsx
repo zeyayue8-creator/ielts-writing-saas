@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Download, Sparkles, Trash2, FileJson, FileText } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Sparkles, Trash2, FileJson, FileText, TrendingUp, Calendar, Columns2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { SEED_DATA } from '../data/seedData';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
+import { RevealOnScroll } from '../components/Motion';
 
 function triggerDownload(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -13,11 +15,64 @@ function triggerDownload(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+function toLocalDayKey(d: Date): string {
+  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 export function HistoryPage() {
-  const { user, sitePublic, progress, submissions, setSubmissions, setAiModalOpen, showToast, updateCreditsLocal } =
-    useAuth();
+  const {
+    user,
+    sitePublic,
+    progress,
+    submissions,
+    setSubmissions,
+    setAiModalOpen,
+    showToast,
+    updateCreditsLocal
+  } = useAuth();
   const [summaryRes, setSummaryRes] = useState<any>(null);
   const [busyAi, setBusyAi] = useState(false);
+  const [compareSubId, setCompareSubId] = useState<string | null>(null);
+
+  const stats = useMemo(() => {
+    const doneTotal = Object.keys(progress.completedLevels || {}).length;
+    const totalWords = submissions.reduce((sum, s) => sum + (s.wordCount || 0), 0);
+    const scored = [...submissions]
+      .filter((s) => Number(s.bandScore) > 0)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const avgBand =
+      scored.length > 0
+        ? (scored.reduce((sum, s) => sum + s.bandScore, 0) / scored.length).toFixed(1)
+        : '-';
+    const bestBand = scored.length > 0 ? Math.max(...scored.map((s) => s.bandScore)).toFixed(1) : '-';
+    const masteredCount =
+      progress.collocations.filter((c) => c.mastery >= 3).length +
+      progress.vocab.filter((v) => v.mastery >= 3).length;
+
+    return { doneTotal, totalWords, scored, avgBand, bestBand, masteredCount };
+  }, [progress, submissions]);
+
+  const heatmapDays = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of submissions) {
+      const k = toLocalDayKey(new Date(s.createdAt));
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const list: { date: string; count: number }[] = [];
+    for (let i = 27; i >= 0; i -= 1) {
+      const k = toLocalDayKey(new Date(Date.now() - i * 24 * 3600 * 1000));
+      list.push({ date: k, count: counts.get(k) || 0 });
+    }
+    return list;
+  }, [submissions]);
+
+  const topicBreakdown = useMemo(() => {
+    return SEED_DATA.task2Topics.map((topic) => {
+      const topicLevels = SEED_DATA.levels.filter((l) => l.task === 'Task 2' && l.topic === topic);
+      const done = topicLevels.filter((l) => Boolean(progress.completedLevels[l.id])).length;
+      return { topic, done, total: topicLevels.length };
+    });
+  }, [progress.completedLevels]);
 
   const handleExportObsidian = () => {
     const lines: string[] = [
@@ -42,7 +97,11 @@ export function HistoryPage() {
       )
     ];
 
-    triggerDownload(`ielts-writing-obsidian-${new Date().toISOString().slice(0, 10)}.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
+    triggerDownload(
+      `ielts-writing-obsidian-${new Date().toISOString().slice(0, 10)}.md`,
+      lines.join('\n'),
+      'text/markdown;charset=utf-8'
+    );
     showToast('已导出 Obsidian Markdown 笔记（0 积分）');
   };
 
@@ -110,14 +169,18 @@ export function HistoryPage() {
   };
 
   const prices = sitePublic?.prices;
+  const targetBand = Number(user?.targetBand || 6.5);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5">
+      {/* Header + Export Actions */}
       <div className="card-surface flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">提交档案与 Obsidian 知识库导出</h1>
+          <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+            个人备考数据看板 · 档案与 Obsidian 导出
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            共 {submissions.length} 条提交记录 · 所有数据实时安全存储在您的云端专属账号下
+            共 {submissions.length} 条提交记录 · 所有数据图表均为本地 0-Token 实时可视化统计
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -136,6 +199,160 @@ export function HistoryPage() {
         </div>
       </div>
 
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <RevealOnScroll delayMs={0}>
+          <div className="card-surface p-4">
+            <div className="text-xs text-slate-500">真题闯关总进度</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#1E3A5F]">
+              {stats.doneTotal} <span className="text-sm font-medium text-slate-400">/ {SEED_DATA.levels.length}</span>
+            </div>
+          </div>
+        </RevealOnScroll>
+        <RevealOnScroll delayMs={60}>
+          <div className="card-surface p-4">
+            <div className="text-xs text-slate-500">AI 均分 / 最高分</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#5B4FE9]">
+              {stats.avgBand} <span className="text-sm font-medium text-slate-400">/ {stats.bestBand}</span>
+            </div>
+          </div>
+        </RevealOnScroll>
+        <RevealOnScroll delayMs={120}>
+          <div className="card-surface p-4">
+            <div className="text-xs text-slate-500">累计实战写作字数</div>
+            <div className="mt-1 text-2xl font-extrabold text-slate-900">
+              {stats.totalWords.toLocaleString()} <span className="text-sm font-medium text-slate-400">词</span>
+            </div>
+          </div>
+        </RevealOnScroll>
+        <RevealOnScroll delayMs={180}>
+          <div className="card-surface p-4">
+            <div className="text-xs text-slate-500">完全掌握 (3星) 词搭</div>
+            <div className="mt-1 text-2xl font-extrabold text-[#0D9488]">
+              {stats.masteredCount} <span className="text-sm font-medium text-slate-400">项</span>
+            </div>
+          </div>
+        </RevealOnScroll>
+      </div>
+
+      {/* Band Trend Chart + 28-Day Heatmap & Topic Progress */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <RevealOnScroll className="lg:col-span-6">
+          <div className="card-surface h-full p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <TrendingUp className="h-4 w-4 text-[#5B4FE9]" />
+                Band 分数成长曲线（目标 {targetBand} 分）
+              </h2>
+              <span className="text-[11px] text-slate-400">最近 {stats.scored.length} 次 AI 评分</span>
+            </div>
+
+            {stats.scored.length === 0 ? (
+              <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+                提交第一篇 AI 批改作文后，这里会自动绘制您的得分成长曲线
+              </div>
+            ) : (
+              <svg viewBox="0 0 460 190" className="w-full h-auto rounded-xl border border-slate-100 bg-[#FCFBF9]">
+                {[4, 5, 6, 7, 8, 9].map((b) => {
+                  const y = 160 - ((b - 4) / 5) * 135;
+                  return (
+                    <g key={b}>
+                      <line x1="36" y1={y} x2="440" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
+                      <text x="28" y={y + 3.5} textAnchor="end" fontSize="9.5" fill="#64748B">
+                        {b}
+                      </text>
+                    </g>
+                  );
+                })}
+                {/* Target Band Line */}
+                {(() => {
+                  const ty = 160 - ((targetBand - 4) / 5) * 135;
+                  return (
+                    <g>
+                      <line x1="36" y1={ty} x2="440" y2={ty} stroke="#0D9488" strokeDasharray="5 4" strokeWidth="1.5" />
+                      <text x="438" y={ty - 4} textAnchor="end" fontSize="9" fontWeight="700" fill="#0D9488">
+                        Target {targetBand}
+                      </text>
+                    </g>
+                  );
+                })()}
+                {/* Polyline */}
+                {(() => {
+                  const recent = stats.scored.slice(-10);
+                  const xAt = (i: number) =>
+                    recent.length === 1 ? 238 : 48 + (i / (recent.length - 1)) * 380;
+                  const yAt = (band: number) => 160 - ((Math.max(4, Math.min(9, band)) - 4) / 5) * 135;
+                  const pts = recent.map((s, i) => `${xAt(i)},${yAt(s.bandScore)}`).join(' ');
+                  return (
+                    <g>
+                      <polyline fill="none" stroke="#5B4FE9" strokeWidth="2.5" points={pts} />
+                      {recent.map((s, i) => (
+                        <g key={s.id}>
+                          <circle cx={xAt(i)} cy={yAt(s.bandScore)} r="4" fill="#FFFFFF" stroke="#5B4FE9" strokeWidth="2.2" />
+                          <text x={xAt(i)} y={yAt(s.bandScore) - 7} textAnchor="middle" fontSize="9" fontWeight="700" fill="#5B4FE9">
+                            {s.bandScore}
+                          </text>
+                        </g>
+                      ))}
+                    </g>
+                  );
+                })()}
+              </svg>
+            )}
+          </div>
+        </RevealOnScroll>
+
+        <RevealOnScroll delayMs={100} className="lg:col-span-6">
+          <div className="card-surface h-full p-5 space-y-4">
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                  <Calendar className="h-4 w-4 text-[#0D9488]" />
+                  近 28 天写作打卡热力格
+                </h2>
+                <span className="text-[11px] text-slate-400">每天写 1 篇即点亮</span>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
+                {heatmapDays.map((d) => (
+                  <div
+                    key={d.date}
+                    title={`${d.date}: ${d.count} 篇`}
+                    className={`h-5 rounded transition hover:scale-110 ${
+                      d.count === 0
+                        ? 'bg-slate-100'
+                        : d.count === 1
+                        ? 'bg-[#0D9488]/45'
+                        : 'bg-[#0D9488]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3">
+              <div className="mb-2 text-xs font-bold text-slate-800">大作文 8 大话题通关进度</div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                {topicBreakdown.map((t) => {
+                  const pct = t.total > 0 ? Math.round((t.done / t.total) * 100) : 0;
+                  return (
+                    <div key={t.topic}>
+                      <div className="flex justify-between font-medium text-slate-600">
+                        <span className="truncate">{t.topic}</span>
+                        <span>{t.done}/{t.total}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-[#1E3A5F]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </RevealOnScroll>
+      </div>
+
+      {/* AI Mistake Summary */}
       {summaryRes && (
         <div className="card-surface border-indigo-200 bg-indigo-50/40 p-5 space-y-3 text-xs">
           <h2 className="text-sm font-extrabold text-[#5B4FE9]">考前 7 天个性化错题抢分清单</h2>
@@ -168,52 +385,100 @@ export function HistoryPage() {
         </div>
       )}
 
+      {/* Submission Cards with Optional Side-by-Side Model Essay Comparison */}
       {submissions.length === 0 ? (
         <div className="card-surface p-10 text-center text-sm text-slate-400">
           暂无提交记录，去「大作文」或「小作文」写完第一篇即可在此查看与导出！
         </div>
       ) : (
         <div className="space-y-4">
-          {submissions.map((s) => (
-            <div key={s.id} className="card-surface p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-bold text-white">
-                      {s.task}
-                    </span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{s.topic}</span>
-                    <span className="text-xs text-slate-400">{new Date(s.createdAt).toLocaleString()}</span>
+          {submissions.map((s) => {
+            const levelRef = SEED_DATA.levels.find((l) => l.id === s.levelId);
+            const modelText =
+              progress.customModels[s.levelId] ||
+              s.aiFeedback?.customModelEssay ||
+              levelRef?.modelEssay ||
+              '';
+            const isComparing = compareSubId === s.id;
+
+            return (
+              <RevealOnScroll key={s.id}>
+                <div className="card-surface p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-bold text-white">
+                          {s.task}
+                        </span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                          {s.topic}
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {new Date(s.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 text-base font-bold text-slate-900">{s.title}</h3>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg bg-[#0D9488]/10 px-2.5 py-1 text-xs font-bold text-[#0D9488]">
+                        {s.bandScore > 0 ? `Band ${s.bandScore}` : '本地打卡'} · {s.wordCount} 词
+                      </span>
+                      {modelText && (
+                        <button
+                          type="button"
+                          onClick={() => setCompareSubId(isComparing ? null : s.id)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                            isComparing
+                              ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <Columns2 className="h-3.5 w-3.5" />
+                          {isComparing ? '收起双栏对照' : '与高分范文并排对比'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSubmission(s.id)}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        title="删除记录"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <h3 className="mt-1.5 text-base font-bold text-slate-900">{s.title}</h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-[#0D9488]/10 px-2.5 py-1 text-xs font-bold text-[#0D9488]">
-                    {s.bandScore > 0 ? `Band ${s.bandScore}` : '本地打卡'} · {s.wordCount} 词
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSubmission(s.id)}
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    title="删除记录"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
 
-              {s.aiFeedback?.summaryZh && (
-                <div className="mt-3 rounded-lg bg-indigo-50/60 p-3 text-xs text-indigo-950">
-                  <strong>AI 评语：</strong>
-                  {s.aiFeedback.summaryZh}
-                </div>
-              )}
+                  {s.aiFeedback?.summaryZh && (
+                    <div className="mt-3 rounded-lg bg-indigo-50/60 p-3 text-xs text-indigo-950">
+                      <strong>AI 评语：</strong>
+                      {s.aiFeedback.summaryZh}
+                    </div>
+                  )}
 
-              <p className="mt-3 whitespace-pre-line font-serif text-xs leading-relaxed text-slate-700">
-                {s.essay}
-              </p>
-            </div>
-          ))}
+                  {isComparing ? (
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      <div className="rounded-xl border border-slate-200 bg-[#FCFBF9] p-3.5">
+                        <div className="mb-1.5 text-[11px] font-bold text-[#1E3A5F]">我的提交正文</div>
+                        <p className="whitespace-pre-line font-serif text-xs leading-relaxed text-slate-800">
+                          {s.essay}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-teal-200 bg-teal-50/35 p-3.5">
+                        <div className="mb-1.5 text-[11px] font-bold text-[#0D9488]">高分参考 / 定制范文</div>
+                        <p className="whitespace-pre-line font-serif text-xs leading-relaxed text-slate-800">
+                          {modelText}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-3 whitespace-pre-line font-serif text-xs leading-relaxed text-slate-700">
+                      {s.essay}
+                    </p>
+                  )}
+                </div>
+              </RevealOnScroll>
+            );
+          })}
         </div>
       )}
     </div>

@@ -8,7 +8,10 @@ import {
   Link2,
   FileText,
   Languages,
-  AlertOctagon
+  AlertOctagon,
+  Keyboard,
+  HelpCircle,
+  Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SEED_DATA } from '../data/seedData';
@@ -25,6 +28,15 @@ export function MemoryPage() {
   const [flashcardMode, setFlashcardMode] = useState(false);
   const [flashIdx, setFlashIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  // Dictation quiz state (0 Token)
+  const [quizMode, setQuizMode] = useState(false);
+  const [quizIdx, setQuizIdx] = useState(0);
+  const [quizInput, setQuizInput] = useState('');
+  const [quizHint, setQuizHint] = useState(false);
+  const [quizStreak, setQuizStreak] = useState(0);
+  const [quizFeedback, setQuizFeedback] = useState<{ ok: boolean; answer: string } | null>(null);
+  const [quizShake, setQuizShake] = useState(false);
 
   // Add new item states
   const [newPhrase, setNewPhrase] = useState('');
@@ -199,18 +211,36 @@ export function MemoryPage() {
               />
             </div>
             {(tab === 'colloc' || tab === 'vocab') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFlashcardMode((m) => !m);
-                  setFlashIdx(0);
-                  setFlipped(false);
-                }}
-                className="btn-teal py-1.5 text-xs"
-              >
-                <RotateCw className="h-3.5 w-3.5" />
-                {flashcardMode ? '退出闪卡' : '闪卡背诵 (0积分)'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuizMode(false);
+                    setFlashcardMode((m) => !m);
+                    setFlashIdx(0);
+                    setFlipped(false);
+                  }}
+                  className="btn-teal py-1.5 text-xs"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                  {flashcardMode ? '退出闪卡' : '闪卡背诵 (0积分)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlashcardMode(false);
+                    setQuizMode((q) => !q);
+                    setQuizIdx(0);
+                    setQuizInput('');
+                    setQuizHint(false);
+                    setQuizFeedback(null);
+                  }}
+                  className="btn-navy py-1.5 text-xs"
+                >
+                  <Keyboard className="h-3.5 w-3.5" />
+                  {quizMode ? '退出默写' : '拼写默写闯关 (0积分)'}
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -221,6 +251,7 @@ export function MemoryPage() {
             onClick={() => {
               setTab('colloc');
               setFlashcardMode(false);
+              setQuizMode(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
               tab === 'colloc' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
@@ -234,6 +265,7 @@ export function MemoryPage() {
             onClick={() => {
               setTab('vocab');
               setFlashcardMode(false);
+              setQuizMode(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
               tab === 'vocab' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
@@ -247,6 +279,7 @@ export function MemoryPage() {
             onClick={() => {
               setTab('logic');
               setFlashcardMode(false);
+              setQuizMode(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
               tab === 'logic' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
@@ -260,6 +293,7 @@ export function MemoryPage() {
             onClick={() => {
               setTab('examples');
               setFlashcardMode(false);
+              setQuizMode(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
               tab === 'examples' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
@@ -273,6 +307,7 @@ export function MemoryPage() {
             onClick={() => {
               setTab('spelling');
               setFlashcardMode(false);
+              setQuizMode(false);
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
               tab === 'spelling' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
@@ -283,6 +318,118 @@ export function MemoryPage() {
           </button>
         </div>
       </div>
+
+      {/* Dictation Spelling Quiz Mode (0 Token) */}
+      {quizMode && (tab === 'colloc' || tab === 'vocab') && flashPool.length > 0 && (() => {
+        const qCard: any = flashPool[quizIdx % flashPool.length];
+        const targetText = String(tab === 'vocab' ? qCard.word : qCard.phrase).trim();
+        const promptZh = String(tab === 'vocab' ? qCard.meaning : qCard.zh);
+        const wordsHint = targetText
+          .split(/\s+/)
+          .map((w) => `${w[0] || ''}${'_'.repeat(Math.max(1, w.length - 1))}`)
+          .join(' ');
+
+        const handleCheckQuiz = async (e: React.FormEvent) => {
+          e.preventDefault();
+          const cleanedUser = quizInput.trim().toLowerCase().replace(/\s+/g, ' ');
+          const cleanedTarget = targetText.toLowerCase().replace(/\s+/g, ' ');
+          if (!cleanedUser) return;
+          if (cleanedUser === cleanedTarget) {
+            setQuizStreak((s) => s + 1);
+            setQuizFeedback({ ok: true, answer: targetText });
+            setQuizShake(false);
+            if (qCard.mastery < 3) {
+              await cycleMastery(tab === 'vocab' ? 'vocab' : 'colloc', qCard.id);
+            }
+          } else {
+            setQuizStreak(0);
+            setQuizFeedback({ ok: false, answer: targetText });
+            setQuizShake(true);
+            window.setTimeout(() => setQuizShake(false), 400);
+          }
+        };
+
+        return (
+          <div className="mx-auto max-w-lg animate-page-enter">
+            <div className={`card-surface p-6 sm:p-8 ${quizShake ? 'animate-shake-x border-rose-300' : ''}`}>
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-[#1E3A5F]">
+                  拼写默写第 {(quizIdx % flashPool.length) + 1} / {flashPool.length} 题
+                </span>
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700">
+                  连对 {quizStreak} 题 🔥
+                </span>
+              </div>
+
+              <div className="mt-5 rounded-xl bg-[#F6F4EF] p-4 text-center">
+                <div className="text-[11px] font-medium text-slate-500">
+                  {tab === 'vocab' ? qCard.topic || '核心词汇' : qCard.category}
+                </div>
+                <div className="mt-1.5 text-lg font-extrabold text-slate-900">{promptZh}</div>
+                {quizHint && (
+                  <div className="mt-2 font-mono text-sm tracking-wider text-[#0D9488]">{wordsHint}</div>
+                )}
+              </div>
+
+              <form onSubmit={handleCheckQuiz} className="mt-4 space-y-3">
+                <input
+                  value={quizInput}
+                  onChange={(e) => setQuizInput(e.target.value)}
+                  placeholder="根据中文释义默写完整英文单词或搭配..."
+                  autoFocus
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 font-serif text-base focus:border-[#1E3A5F] focus:outline-none"
+                />
+
+                {quizFeedback && (
+                  <div
+                    className={`rounded-xl px-4 py-3 text-xs font-semibold ${
+                      quizFeedback.ok ? 'bg-teal-50 text-teal-900' : 'bg-rose-50 text-rose-800'
+                    }`}
+                  >
+                    {quizFeedback.ok ? (
+                      <span>✓ 拼写完全正确！熟练度已同步提升。</span>
+                    ) : (
+                      <span>
+                        ✗ 再核对一下：标准拼写为 <strong className="font-serif text-sm">{quizFeedback.answer}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setQuizHint((h) => !h)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                    {quizHint ? '隐藏提示' : '首字母提示'}
+                  </button>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuizIdx((i) => i + 1);
+                        setQuizInput('');
+                        setQuizHint(false);
+                        setQuizFeedback(null);
+                      }}
+                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      下一题 →
+                    </button>
+                    <button type="submit" className="btn-navy text-xs">
+                      <Check className="h-3.5 w-3.5" />
+                      检查拼写
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Flashcard Mode */}
       {flashcardMode && (tab === 'colloc' || tab === 'vocab') && activeCard ? (
@@ -339,7 +486,7 @@ export function MemoryPage() {
       ) : null}
 
       {/* Collocations List */}
-      {!flashcardMode && tab === 'colloc' && (
+      {!flashcardMode && !quizMode && tab === 'colloc' && (
         <div className="space-y-4">
           <form onSubmit={handleAddColloc} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
             <input
@@ -434,7 +581,7 @@ export function MemoryPage() {
       )}
 
       {/* Vocab Book */}
-      {!flashcardMode && tab === 'vocab' && (
+      {!flashcardMode && !quizMode && tab === 'vocab' && (
         <div className="space-y-4">
           <form onSubmit={handleAddVocab} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
             <input

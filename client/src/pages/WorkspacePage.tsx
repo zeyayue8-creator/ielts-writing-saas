@@ -9,7 +9,9 @@ import {
   AlertTriangle,
   Save,
   Lightbulb,
-  Wand2
+  Wand2,
+  Columns2,
+  Undo2
 } from 'lucide-react';
 import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
@@ -61,6 +63,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   const [brainstormRes, setBrainstormRes] = useState<any>(null);
   const [gradeRes, setGradeRes] = useState<any>(null);
   const [showKeyData, setShowKeyData] = useState<boolean>(false);
+  const [compareMode, setCompareMode] = useState<boolean>(false);
+  const [draftUndoStack, setDraftUndoStack] = useState<string[]>([]);
 
   const filteredLevels = useMemo(
     () => (selectedTopic === 'ALL' ? levels : levels.filter((l) => l.topic === selectedTopic)),
@@ -94,6 +98,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
     setBrainstormRes(null);
     setGradeRes(null);
     setShowKeyData(false);
+    setDraftUndoStack([]);
   }, [activeLevel?.id]);
 
   useEffect(() => {
@@ -382,8 +387,28 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   const prices = sitePublic?.prices;
   const displayedModel = progress.customModels[activeLevel.id] || activeLevel.modelEssay;
 
+  const replaceDraftSnippet = (original: string, fixed: string) => {
+    if (!original || !draft.includes(original)) {
+      showToast('当前草稿中未找到完全匹配的原句片段，请手动对照修改。', 'err');
+      return;
+    }
+    setDraftUndoStack((prev) => [...prev.slice(-9), draft]);
+    setDraft((prev) => prev.replace(original, fixed));
+    showToast('已将地道修正替换进草稿！');
+  };
+
+  const undoDraftReplace = () => {
+    setDraftUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setDraft(last);
+      showToast('已撤销上次替换');
+      return prev.slice(0, -1);
+    });
+  };
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6">
       {/* Workspace Banner + Topic Filter */}
       <div className="card-surface mb-5 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
@@ -657,7 +682,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span
                   className={`font-bold ${
                     wordCount >= activeLevel.wordTarget ? 'text-[#0D9488]' : 'text-slate-600'
@@ -666,6 +691,18 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                   词数：{wordCount} / {activeLevel.wordTarget}
                 </span>
                 <span className="text-slate-400">段落：{paraCount}</span>
+                <button
+                  type="button"
+                  onClick={() => setCompareMode((m) => !m)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
+                    compareMode
+                      ? 'border-[#0D9488] bg-[#0D9488] text-white'
+                      : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  {compareMode ? '关闭范文对照' : '双栏范文对照'}
+                </button>
                 <button
                   type="button"
                   disabled={savingDraft}
@@ -678,13 +715,40 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               </div>
             </div>
 
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={15}
-              placeholder={`在此输入您的 ${activeLevel.task} 英文作文（支持本地拼写排雷与云端自动保存，打字过程中消耗 0 Token）...`}
-              className="w-full rounded-xl border border-slate-200 bg-[#FCFBF9] p-4 font-serif text-[15px] leading-7 text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
-            />
+            {compareMode ? (
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="flex flex-col">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-[#1E3A5F]">
+                    <span>我的当前草稿（可继续编辑）</span>
+                    <span className="text-[#0D9488]">命中搭配 {matchedCollocs.length} 组</span>
+                  </div>
+                  <textarea
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    rows={16}
+                    placeholder={`在此输入您的 ${activeLevel.task} 英文作文...`}
+                    className="w-full flex-1 rounded-xl border border-slate-200 bg-[#FCFBF9] p-3.5 font-serif text-[14px] leading-7 text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-[#0D9488]">
+                    <span>{progress.customModels[activeLevel.id] ? 'AI 定制高分范文 ★' : '剑雅参考范文'}</span>
+                    <span>对照结构与衔接词</span>
+                  </div>
+                  <div className="h-[468px] overflow-y-auto whitespace-pre-line rounded-xl border border-teal-200 bg-teal-50/35 p-4 font-serif text-[13.5px] leading-7 text-slate-800">
+                    {displayedModel}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={15}
+                placeholder={`在此输入您的 ${activeLevel.task} 英文作文（支持本地拼写排雷与云端自动保存，打字过程中消耗 0 Token）...`}
+                className="w-full rounded-xl border border-slate-200 bg-[#FCFBF9] p-4 font-serif text-[15px] leading-7 text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+              />
+            )}
 
             {/* Local 0-Token Diagnostic Alert */}
             <div className="mt-3 rounded-xl border border-slate-200 bg-[#F6F4EF] p-3 text-xs">
@@ -791,14 +855,42 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
               {Array.isArray(gradeRes.grammarFixes) && gradeRes.grammarFixes.length > 0 && (
                 <div className="space-y-2 text-xs">
-                  <div className="font-bold text-slate-800">逐句语法改错：</div>
-                  {gradeRes.grammarFixes.map((g: any, idx: number) => (
-                    <div key={idx} className="rounded-lg border border-slate-200 p-2.5">
-                      <div className="text-rose-600 line-through">{g.original}</div>
-                      <div className="font-semibold text-[#0D9488]">{g.fixed}</div>
-                      <div className="mt-0.5 text-slate-500">{g.reasonZh}</div>
-                    </div>
-                  ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800">逐句语法改错：</span>
+                    {draftUndoStack.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={undoDraftReplace}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Undo2 className="h-3 w-3" />
+                        撤销上次替换 ({draftUndoStack.length})
+                      </button>
+                    )}
+                  </div>
+                  {gradeRes.grammarFixes.map((g: any, idx: number) => {
+                    const canReplace = Boolean(g?.original && g?.fixed && draft.includes(String(g.original)));
+                    return (
+                      <div key={idx} className="rounded-lg border border-slate-200 p-2.5">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <div className="text-rose-600 line-through">{g.original}</div>
+                            <div className="font-semibold text-[#0D9488]">{g.fixed}</div>
+                          </div>
+                          {canReplace && (
+                            <button
+                              type="button"
+                              onClick={() => replaceDraftSnippet(String(g.original), String(g.fixed))}
+                              className="shrink-0 rounded-md bg-[#0D9488]/10 px-2.5 py-1 text-[11px] font-bold text-[#0D9488] transition hover:bg-[#0D9488] hover:text-white"
+                            >
+                              一键替换进草稿
+                            </button>
+                          )}
+                        </div>
+                        <div className="mt-1 text-slate-500">{g.reasonZh}</div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

@@ -195,6 +195,10 @@ authRouter.post('/login', async (req, res) => {
     res.status(401).json({ error: 'INVALID_CREDENTIALS', message: '邮箱或密码错误。' });
     return;
   }
+  if (user.isDisabled && user.role !== 'admin') {
+    res.status(403).json({ error: 'ACCOUNT_DISABLED', message: '该账号已被站长冻结暂停，请联系管理员。' });
+    return;
+  }
 
   const token = signAuthToken(user);
   res.json({ token, user: sanitizeUser(user) });
@@ -231,12 +235,31 @@ authRouter.post('/reset-password', async (req, res) => {
   res.json({ ok: true, message: '密码已重置，请使用新密码登录。' });
 });
 
+authRouter.get('/public-info', async (_req, res) => {
+  const cfg = await ensureSiteConfig();
+  res.json({
+    activationPriceFen: cfg.activationPriceFen,
+    purchaseGuideText: cfg.purchaseGuideText,
+    smtpConfigured: Boolean(cfg.smtpHost || process.env.SMTP_HOST),
+    siteAiConfigured: Boolean(cfg.siteAiApiKeyEnc || process.env.SITE_DEFAULT_API_KEY || cfg.siteAiProvider === 'ollama'),
+    prices: {
+      gradeFen: cfg.priceGradeFen,
+      gradeModelFen: cfg.priceGradeModelFen,
+      modelFen: cfg.priceModelFen,
+      brainstormFen: cfg.priceBrainstormFen,
+      collocFen: cfg.priceCollocFen,
+      mistakeFen: cfg.priceMistakeFen
+    }
+  });
+});
+
 authRouter.get('/me', requireAuth, async (req: AuthRequest, res) => {
   const cfg = await ensureSiteConfig();
   res.json({
     user: sanitizeUser(req.user!),
     sitePublic: {
       activationPriceFen: cfg.activationPriceFen,
+      purchaseGuideText: cfg.purchaseGuideText,
       smtpConfigured: Boolean(cfg.smtpHost || process.env.SMTP_HOST),
       siteAiConfigured: Boolean(cfg.siteAiApiKeyEnc || process.env.SITE_DEFAULT_API_KEY || cfg.siteAiProvider === 'ollama'),
       prices: {

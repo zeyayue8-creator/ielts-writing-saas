@@ -64,6 +64,13 @@ export function ActivatePage() {
           </li>
         </ul>
 
+        {sitePublic?.purchaseGuideText && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-900">
+            <strong className="block text-amber-950">购码与开通指引：</strong>
+            {sitePublic.purchaseGuideText}
+          </div>
+        )}
+
         <form onSubmit={handleActivate} className="mt-6 space-y-3">
           <label className="block text-xs font-semibold text-slate-700">激活兑换码</label>
           <div className="relative">

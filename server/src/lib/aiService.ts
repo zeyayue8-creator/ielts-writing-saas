@@ -25,6 +25,13 @@ export class AiServiceError extends Error {
 const inFlightUsers = new Set<string>();
 let globalInFlightCount = 0;
 
+export function getRuntimeAiState() {
+  return {
+    globalInFlightCount,
+    inFlightUsersCount: inFlightUsers.size
+  };
+}
+
 function todayDateCn(): string {
   // UTC+8 YYYY-MM-DD
   const now = new Date(Date.now() + 8 * 3600 * 1000);
@@ -408,6 +415,7 @@ export async function executeAiAction(
   // 9. Acquire locks and invoke upstream LLM
   inFlightUsers.add(user.id);
   globalInFlightCount += 1;
+  const llmStart = Date.now();
 
   try {
     const llmResp = await callUpstreamLlm({
@@ -419,6 +427,7 @@ export async function executeAiAction(
       userPrompt,
       maxTokens: getMaxTokens(action)
     });
+    const llmLatencyMs = Date.now() - llmStart;
 
     const parsedResult = parseAiJson(llmResp.text);
 
@@ -473,6 +482,7 @@ export async function executeAiAction(
           promptTokensEst: llmResp.promptTokensEst,
           completionTokensEst: llmResp.completionTokensEst,
           chargedFen: priceFen,
+          latencyMs: llmLatencyMs,
           status: 'ok'
         }
       });
@@ -512,6 +522,7 @@ export async function executeAiAction(
         model,
         cacheHit: false,
         chargedFen: 0,
+        latencyMs: Date.now() - llmStart,
         status: 'error',
         errorMsg: String(err?.message || 'Unknown AI error').slice(0, 300)
       }

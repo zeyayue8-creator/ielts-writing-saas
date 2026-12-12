@@ -7,6 +7,7 @@ export interface UserProfile {
   role: 'admin' | 'user' | string;
   isEmailVerified: boolean;
   isActivated: boolean;
+  isDisabled?: boolean;
   activatedAt: string | null;
   creditsFen: number;
   aiBillingMode: 'byok' | 'site_paid' | string;
@@ -33,6 +34,7 @@ export interface SitePrices {
 
 export interface SitePublicInfo {
   activationPriceFen: number;
+  purchaseGuideText?: string;
   smtpConfigured: boolean;
   siteAiConfigured: boolean;
   prices: SitePrices;

@@ -5,7 +5,7 @@ import { apiFetch, fenToYuan } from '../lib/api';
 import type { AiSettingsInfo } from '../types';
 
 export function UserAiModal() {
-  const { aiModalOpen, setAiModalOpen, showToast, refreshMe, updateCreditsLocal } = useAuth();
+  const { aiModalOpen, setAiModalOpen, sitePublic, showToast, refreshMe, updateCreditsLocal } = useAuth();
   const [tab, setTab] = useState<'config' | 'logs'>('config');
   const [settings, setSettings] = useState<AiSettingsInfo | null>(null);
   const [mode, setMode] = useState<'byok' | 'site_paid'>('site_paid');
@@ -337,6 +337,12 @@ export function UserAiModal() {
                         {redeeming ? '核销中...' : '立即充值'}
                       </button>
                     </div>
+                    {sitePublic?.purchaseGuideText && (
+                      <p className="mt-2.5 rounded-lg bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600">
+                        <strong className="text-slate-800">购码说明：</strong>
+                        {sitePublic.purchaseGuideText}
+                      </p>
+                    )}
                   </form>
                 </div>
               )}

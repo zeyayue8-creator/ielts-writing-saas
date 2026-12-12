@@ -16,6 +16,7 @@ model User {
   role            String          @default("user") // "admin" | "user"
   isEmailVerified Boolean         @default(false)
   isActivated     Boolean         @default(false)
+  isDisabled      Boolean         @default(false)
   activatedAt     DateTime?
   creditsFen      Int             @default(0) // 100 fen = 1.00 credit = 1.00 RMB
   aiBillingMode   String          @default("site_paid") // "byok" | "site_paid"
@@ -116,6 +117,7 @@ model AiUsageLog {
   promptTokensEst     Int      @default(0)
   completionTokensEst Int      @default(0)
   chargedFen          Int      @default(0)
+  latencyMs           Int      @default(0)
   status              String   @default("ok")
   errorMsg            String   @default("")
   createdAt           DateTime @default(now())
@@ -146,5 +148,6 @@ model SiteConfig {
   dailySiteLimit      Int      @default(30)
   dailyByokLimit      Int      @default(60)
   maxGlobalConcurrent Int      @default(6)
+  purchaseGuideText   String   @default("如需获取 ¥9.9 永久激活码或积分充值码，请联系站长获取卡密后在此核销。")
   updatedAt           DateTime @updatedAt
 }
