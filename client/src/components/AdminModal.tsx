@@ -486,8 +486,22 @@ export function AdminModal() {
 
               <div className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">2. 真实邮箱验证码 SMTP 配置（QQ / 163 / Resend）</h3>
-                  <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-bold text-slate-900">2. 真实邮箱验证码配置（SMTP / Render免费版 HTTPS API）</h3>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCfgForm({
+                          ...cfgForm,
+                          smtpHost: 'brevo-api',
+                          smtpPort: 443,
+                          smtpSecure: true
+                        })
+                      }
+                      className="rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-[#0D9488] hover:bg-teal-100"
+                    >
+                      Brevo HTTPS 预设（Render免费版推荐）
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
@@ -572,7 +586,7 @@ export function AdminModal() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[11px] text-slate-500">
-                    请填写邮箱后台开启 POP3/SMTP 后获取的 16 位授权码；保存后可向当前站长邮箱发送测试信。
+                    Render 免费版封禁了 465 端口，线上请选「Brevo HTTPS 预设」并在此填 Brevo API Key（免费 300 封/天、免买域名）；本地/付费服可直接填 QQ/163 的 16 位授权码。
                   </span>
                   <button
                     type="button"
