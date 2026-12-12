@@ -19,7 +19,7 @@ model User {
   creditsFen      Int             @default(0) // 100 fen = 1.00 credit = 1.00 RMB
   aiBillingMode   String          @default("site_paid") // "byok" | "site_paid"
   byokProvider    String          @default("gemini")
-  byokModel       String          @default("gemini-2.5-flash")
+  byokModel       String          @default("gemini-3.5-flash-lite")
   byokBaseUrl     String          @default("")
   byokApiKeyEnc   String          @default("")
   examDate        String          @default("2026-12-18")
@@ -126,7 +126,7 @@ model SiteConfig {
   id                  Int      @id @default(1)
   activationPriceFen  Int      @default(990)
   siteAiProvider      String   @default("gemini")
-  siteAiModel         String   @default("gemini-2.5-flash")
+  siteAiModel         String   @default("gemini-3.5-flash-lite")
   siteAiBaseUrl       String   @default("")
   siteAiApiKeyEnc     String   @default("")
   smtpHost            String   @default("")

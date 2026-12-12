@@ -10,7 +10,7 @@ export async function ensureSiteConfig() {
       id: 1,
       activationPriceFen: 990,
       siteAiProvider: process.env.SITE_DEFAULT_PROVIDER || 'gemini',
-      siteAiModel: process.env.SITE_DEFAULT_MODEL || 'gemini-2.5-flash',
+      siteAiModel: process.env.SITE_DEFAULT_MODEL || 'gemini-3.5-flash-lite',
       siteAiBaseUrl: process.env.SITE_DEFAULT_BASE_URL || ''
     }
   });

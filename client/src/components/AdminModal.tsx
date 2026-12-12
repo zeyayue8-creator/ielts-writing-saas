@@ -461,7 +461,7 @@ export function AdminModal() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[11px] text-slate-500">
-                    修改 Key 后请先点击底部「保存站长配置」，再点击右侧测试（默认推荐 gemini-2.5-flash）。
+                    修改 Key 后请先点击底部「保存站长配置」，再点击右侧测试（默认推荐 gemini-3.5-flash-lite）。
                   </span>
                   <button
                     type="button"

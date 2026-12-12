@@ -10,7 +10,7 @@ export function UserAiModal() {
   const [settings, setSettings] = useState<AiSettingsInfo | null>(null);
   const [mode, setMode] = useState<'byok' | 'site_paid'>('site_paid');
   const [provider, setProvider] = useState('gemini');
-  const [model, setModel] = useState('gemini-2.5-flash');
+  const [model, setModel] = useState('gemini-3.5-flash-lite');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [redeemCode, setRedeemCode] = useState('');
@@ -205,7 +205,7 @@ export function UserAiModal() {
                         onChange={(e) => {
                           const v = e.target.value;
                           setProvider(v);
-                          if (v === 'gemini') setModel('gemini-2.5-flash');
+                          if (v === 'gemini') setModel('gemini-3.5-flash-lite');
                           else if (v === 'deepseek') setModel('deepseek-chat');
                           else if (v === 'openai') setModel('gpt-4o-mini');
                           else if (v === 'siliconflow') setModel('Qwen/Qwen2.5-72B-Instruct');
@@ -227,7 +227,7 @@ export function UserAiModal() {
                         value={model}
                         onChange={(e) => setModel(e.target.value)}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                        placeholder="如 deepseek-chat / gemini-2.5-flash"
+                        placeholder="如 deepseek-chat / gemini-3.5-flash-lite"
                         required
                       />
                     </div>

@@ -57,12 +57,12 @@ function getMaxTokens(action: AiActionName): number {
   switch (action) {
     case 'manage-submission':
     case 'update-model-essay':
-      return 1200;
+      return 2048;
     case 'brainstorm':
     case 'mistake-summary':
-      return 700;
+      return 1200;
     case 'colloc-sentence':
-      return 320;
+      return 600;
   }
 }
 
@@ -165,7 +165,7 @@ async function callUpstreamLlm(params: {
 
     if (provider === 'gemini') {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        params.model || 'gemini-2.5-flash'
+        params.model || 'gemini-3.5-flash-lite'
       )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
 
       const res = await fetch(endpoint, {
@@ -186,7 +186,14 @@ async function callUpstreamLlm(params: {
       if (!res.ok) {
         throw new Error(json?.error?.message || `Gemini API 错误 (${res.status})`);
       }
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const text =
+        parts
+          .filter((p: any) => !p?.thought && typeof p?.text === 'string')
+          .map((p: any) => p.text)
+          .join('') ||
+        parts[0]?.text ||
+        '';
       if (!text) throw new Error('Gemini 返回为空。');
       return {
         text,
@@ -364,7 +371,7 @@ export async function executeAiAction(
 
   if (billingMode === 'byok') {
     provider = user.byokProvider || 'gemini';
-    model = user.byokModel || 'gemini-2.5-flash';
+    model = user.byokModel || 'gemini-3.5-flash-lite';
     baseUrl = user.byokBaseUrl || '';
     apiKey = decryptSecret(user.byokApiKeyEnc);
     if (provider !== 'ollama' && !apiKey) {
@@ -386,7 +393,7 @@ export async function executeAiAction(
       );
     }
     provider = cfg.siteAiProvider || process.env.SITE_DEFAULT_PROVIDER || 'gemini';
-    model = cfg.siteAiModel || process.env.SITE_DEFAULT_MODEL || 'gemini-2.5-flash';
+    model = cfg.siteAiModel || process.env.SITE_DEFAULT_MODEL || 'gemini-3.5-flash-lite';
     baseUrl = cfg.siteAiBaseUrl || process.env.SITE_DEFAULT_BASE_URL || '';
     apiKey = decryptSecret(cfg.siteAiApiKeyEnc) || process.env.SITE_DEFAULT_API_KEY || '';
     if (provider !== 'ollama' && !apiKey) {
@@ -524,7 +531,7 @@ export async function executeAiAction(
 export async function testOfficialAiConnection() {
   const cfg = await ensureSiteConfig();
   const provider = cfg.siteAiProvider || process.env.SITE_DEFAULT_PROVIDER || 'gemini';
-  const model = cfg.siteAiModel || process.env.SITE_DEFAULT_MODEL || 'gemini-2.5-flash';
+  const model = cfg.siteAiModel || process.env.SITE_DEFAULT_MODEL || 'gemini-3.5-flash-lite';
   const baseUrl = cfg.siteAiBaseUrl || process.env.SITE_DEFAULT_BASE_URL || '';
   const apiKey = decryptSecret(cfg.siteAiApiKeyEnc) || process.env.SITE_DEFAULT_API_KEY || '';
 
@@ -545,7 +552,7 @@ export async function testOfficialAiConnection() {
       baseUrl,
       systemPrompt: 'Reply in JSON only.',
       userPrompt: 'Return {"pong": true}',
-      maxTokens: 32
+      maxTokens: 128
     });
     return {
       ok: true,
