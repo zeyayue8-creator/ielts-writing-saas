@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Mail, Lock, User, KeyRound } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
+
+type AuthMode = 'login' | 'register' | 'reset';
+
+export function AuthPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, loginWithToken, showToast } = useAuth();
+
+  const initialMode: AuthMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [countdown, setCountdown] = useState(0);
+  const [devOtpHint, setDevOtpHint] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      navigate(user.isActivated ? '/task2' : '/activate', { replace: true });
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const t = window.setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [countdown]);
+
+  const handleSendOtp = async () => {
+    if (!email.trim()) {
+      showToast('请先填写邮箱地址', 'err');
+      return;
+    }
+    setBusy(true);
+    try {
+      const purpose = mode === 'reset' ? 'reset' : 'register';
+      const res = await apiFetch<{ ok: boolean; message: string; devOtp?: string }>('/api/auth/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), purpose })
+      });
+      setCountdown(60);
+      if (res.devOtp) {
+        setDevOtpHint(res.devOtp);
+        setOtpCode(res.devOtp);
+      } else {
+        setDevOtpHint('');
+      }
+      showToast(res.message);
+    } catch (err: any) {
+      showToast(err?.message || '发送验证码失败', 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      if (mode === 'login') {
+        const res = await apiFetch<{ token: string; user: any }>('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim(), password })
+        });
+        await loginWithToken(res.token, res.user);
+        showToast('登录成功，欢迎回来！');
+        navigate(res.user.isActivated ? '/task2' : '/activate', { replace: true });
+      } else if (mode === 'register') {
+        const res = await apiFetch<{ token: string; user: any }>('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: email.trim(),
+            otpCode: otpCode.trim(),
+            password,
+            nickname: nickname.trim()
+          })
+        });
+        await loginWithToken(res.token, res.user);
+        showToast(
+          res.user.role === 'admin'
+            ? '注册成功！您是首位站长管理员，已自动激活学习权限。'
+            : '邮箱验证并注册成功，请输入 ¥9.9 激活码开通写作区。'
+        );
+        navigate(res.user.isActivated ? '/task2' : '/activate', { replace: true });
+      } else {
+        const res = await apiFetch<{ message: string }>('/api/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: email.trim(),
+            otpCode: otpCode.trim(),
+            newPassword: password
+          })
+        });
+        showToast(res.message);
+        setMode('login');
+      }
+    } catch (err: any) {
+      showToast(err?.message || '操作失败', 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-12">
+      <div className="card-surface p-6 sm:p-8">
+        <div className="mb-6 flex rounded-xl bg-[#F6F4EF] p-1 text-sm font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setDevOtpHint('');
+            }}
+            className={`flex-1 rounded-lg py-2 transition ${
+              mode === 'login' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            }`}
+          >
+            账号登录
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setDevOtpHint('');
+            }}
+            className={`flex-1 rounded-lg py-2 transition ${
+              mode === 'register' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            }`}
+          >
+            邮箱注册
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('reset');
+              setDevOtpHint('');
+            }}
+            className={`flex-1 rounded-lg py-2 transition ${
+              mode === 'reset' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            }`}
+          >
+            找回密码
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">常用邮箱</label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">学习昵称（可选）</label>
+              <div className="relative">
+                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="例如：Cranfield冲刺同学"
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode !== 'login' && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">6 位邮箱验证码</label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="输入 6 位验证码"
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm font-mono focus:border-[#1E3A5F] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || countdown > 0}
+                  onClick={handleSendOtp}
+                  className="rounded-lg border border-[#1E3A5F] px-3 py-2 text-xs font-semibold text-[#1E3A5F] transition hover:bg-[#1E3A5F]/5 disabled:opacity-50"
+                >
+                  {countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
+                </button>
+              </div>
+              {devOtpHint && (
+                <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
+                  开发模式提示（未配置真实 SMTP）：测试验证码为 <strong className="font-mono">{devOtpHint}</strong>，已为您自动填入。
+                </p>
+              )}
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              {mode === 'reset' ? '设置新密码（至少 6 位）' : '登录密码'}
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="至少 6 位字符"
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <button type="submit" disabled={busy} className="btn-navy w-full py-2.5 text-sm">
+            {busy
+              ? '处理中...'
+              : mode === 'login'
+              ? '立即登录'
+              : mode === 'register'
+              ? '验证邮箱并注册'
+              : '确认重置密码'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

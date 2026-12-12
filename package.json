@@ -1,0 +1,13 @@
+{
+  "name": "ielts-writing-saas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "剑雅写作闯关工作室 — IELTS Writing Quest Online (React + TypeScript + Express + Prisma)",
+  "scripts": {
+    "import:seed": "node scripts/import_seed.mjs",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "db:push": "npm --prefix server exec prisma db push",
+    "db:generate": "npm --prefix server exec prisma generate"
+  }
+}

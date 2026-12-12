@@ -1,0 +1,555 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Search,
+  Sparkles,
+  Plus,
+  RotateCw,
+  BookMarked,
+  Link2,
+  FileText,
+  Languages,
+  AlertOctagon
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { SEED_DATA } from '../data/seedData';
+import { ApiError, apiFetch, fenToYuan } from '../lib/api';
+
+type MemoryTab = 'colloc' | 'logic' | 'examples' | 'vocab' | 'spelling';
+
+export function MemoryPage() {
+  const { user, sitePublic, progress, saveProgress, setAiModalOpen, showToast, updateCreditsLocal } =
+    useAuth();
+
+  const [tab, setTab] = useState<MemoryTab>('colloc');
+  const [search, setSearch] = useState('');
+  const [flashcardMode, setFlashcardMode] = useState(false);
+  const [flashIdx, setFlashIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  // Add new item states
+  const [newPhrase, setNewPhrase] = useState('');
+  const [newZh, setNewZh] = useState('');
+  const [newCategory, setNewCategory] = useState('通用话题');
+
+  const [newWord, setNewWord] = useState('');
+  const [newMeaning, setNewMeaning] = useState('');
+  const [newWordExample, setNewWordExample] = useState('');
+
+  // AI colloc sentence preview
+  const [aiSentenceCard, setAiSentenceCard] = useState<{
+    phrase: string;
+    sentences: Array<{ en: string; zh: string }>;
+    tipZh?: string;
+  } | null>(null);
+  const [busyAi, setBusyAi] = useState(false);
+
+  const q = search.trim().toLowerCase();
+
+  const filteredCollocs = useMemo(
+    () =>
+      progress.collocations.filter(
+        (c) =>
+          !q ||
+          c.phrase.toLowerCase().includes(q) ||
+          c.zh.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q)
+      ),
+    [progress.collocations, q]
+  );
+
+  const filteredVocab = useMemo(
+    () =>
+      progress.vocab.filter(
+        (v) =>
+          !q ||
+          v.word.toLowerCase().includes(q) ||
+          v.meaning.toLowerCase().includes(q) ||
+          (v.topic || '').toLowerCase().includes(q)
+      ),
+    [progress.vocab, q]
+  );
+
+  const cycleMastery = async (kind: 'colloc' | 'vocab', id: string) => {
+    if (kind === 'colloc') {
+      const next = {
+        ...progress,
+        collocations: progress.collocations.map((c) =>
+          c.id === id ? { ...c, mastery: (c.mastery + 1) % 4 } : c
+        )
+      };
+      await saveProgress(next);
+    } else {
+      const next = {
+        ...progress,
+        vocab: progress.vocab.map((v) => (v.id === id ? { ...v, mastery: (v.mastery + 1) % 4 } : v))
+      };
+      await saveProgress(next);
+    }
+  };
+
+  const handleAddColloc = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPhrase.trim() || !newZh.trim()) return;
+    const next = {
+      ...progress,
+      collocations: [
+        {
+          id: `c-user-${Date.now()}`,
+          phrase: newPhrase.trim(),
+          zh: newZh.trim(),
+          category: newCategory,
+          mastery: 0,
+          usedCount: 0
+        },
+        ...progress.collocations
+      ]
+    };
+    await saveProgress(next);
+    setNewPhrase('');
+    setNewZh('');
+    showToast('已添加新搭配到个人记忆库（0 积分）');
+  };
+
+  const handleAddVocab = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newWord.trim() || !newMeaning.trim()) return;
+    const next = {
+      ...progress,
+      vocab: [
+        {
+          id: `v-user-${Date.now()}`,
+          word: newWord.trim(),
+          meaning: newMeaning.trim(),
+          example: newWordExample.trim(),
+          topic: '个人新增',
+          mastery: 0
+        },
+        ...progress.vocab
+      ]
+    };
+    await saveProgress(next);
+    setNewWord('');
+    setNewMeaning('');
+    setNewWordExample('');
+    showToast('已添加到个人生词本（0 积分）');
+  };
+
+  const handleAiCollocSentence = async (phrase: string, zh: string, category: string) => {
+    setBusyAi(true);
+    try {
+      const res = await apiFetch<{
+        result: { sentences?: Array<{ en: string; zh: string }>; tipZh?: string };
+        billing: { creditsFen: number; chargedFen: number; cacheHit: boolean };
+      }>('/api/ai/action', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'colloc-sentence',
+          payload: { phrase, zh, topic: category }
+        })
+      });
+      setAiSentenceCard({
+        phrase,
+        sentences: res.result?.sentences || [],
+        tipZh: res.result?.tipZh
+      });
+      updateCreditsLocal(res.billing.creditsFen);
+      showToast(
+        res.billing.cacheHit
+          ? '命中缓存，0 积分生成例句'
+          : `语境例句已生成（消耗 ${fenToYuan(res.billing.chargedFen)} 积分）`
+      );
+    } catch (err: any) {
+      if (err instanceof ApiError) {
+        showToast(err.message, 'err');
+        if (err.status === 402 || err.code === 'BYOK_KEY_MISSING' || err.code === 'SITE_AI_NOT_CONFIGURED') {
+          setAiModalOpen(true);
+        }
+      }
+    } finally {
+      setBusyAi(false);
+    }
+  };
+
+  const flashPool = tab === 'vocab' ? filteredVocab : filteredCollocs;
+  const activeCard: any = flashPool[flashIdx % Math.max(1, flashPool.length)];
+  const prices = sitePublic?.prices;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      {/* Header + Subtabs */}
+      <div className="card-surface mb-5 p-5">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+              个人记忆库与手机端背词中心
+            </h1>
+            <p className="mt-1 text-xs text-slate-500">
+              AI 批改后自动收录的高频搭配与生词会实时同步至此；手机端闪卡复习全程消耗 0 Token。
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜索词组、中文释义或话题..."
+                className="w-56 rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-xs focus:border-[#1E3A5F] focus:outline-none"
+              />
+            </div>
+            {(tab === 'colloc' || tab === 'vocab') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFlashcardMode((m) => !m);
+                  setFlashIdx(0);
+                  setFlipped(false);
+                }}
+                className="btn-teal py-1.5 text-xs"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                {flashcardMode ? '退出闪卡' : '闪卡背诵 (0积分)'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('colloc');
+              setFlashcardMode(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              tab === 'colloc' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            高频固定搭配 ({progress.collocations.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('vocab');
+              setFlashcardMode(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              tab === 'vocab' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <Languages className="h-3.5 w-3.5" />
+            生词本 ({progress.vocab.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('logic');
+              setFlashcardMode(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              tab === 'logic' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            逻辑链模板 ({progress.logicChains.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('examples');
+              setFlashcardMode(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              tab === 'examples' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            万能例证库 ({progress.examples.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('spelling');
+              setFlashcardMode(false);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
+              tab === 'spelling' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <AlertOctagon className="h-3.5 w-3.5" />
+            拼写黑名单 ({SEED_DATA.spellingBlacklist.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Flashcard Mode */}
+      {flashcardMode && (tab === 'colloc' || tab === 'vocab') && activeCard ? (
+        <div className="mx-auto max-w-lg">
+          <div
+            onClick={() => setFlipped((f) => !f)}
+            className="card-surface cursor-pointer p-8 text-center transition hover:border-[#1E3A5F]"
+          >
+            <div className="text-xs font-semibold text-[#0D9488]">
+              点击卡片翻转 · 第 {(flashIdx % flashPool.length) + 1} / {flashPool.length} 张
+            </div>
+            <div className="mt-6 font-serif text-2xl font-bold text-slate-900">
+              {tab === 'vocab' ? activeCard.word : activeCard.phrase}
+            </div>
+            {flipped ? (
+              <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-700">
+                <div className="font-bold text-[#1E3A5F]">
+                  {tab === 'vocab' ? activeCard.meaning : activeCard.zh}
+                </div>
+                {(activeCard.example || activeCard.avoid) && (
+                  <p className="text-xs text-slate-500">
+                    {activeCard.example || `避坑中式表达：${activeCard.avoid}`}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="mt-6 text-xs text-slate-400">先回想中文释义与考场用法，再点击翻面</div>
+            )}
+          </div>
+          <div className="mt-4 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setFlipped(false);
+                setFlashIdx((i) => (i - 1 + flashPool.length) % flashPool.length);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold"
+            >
+              上一张
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await cycleMastery(tab === 'vocab' ? 'vocab' : 'colloc', activeCard.id);
+                setFlipped(false);
+                setFlashIdx((i) => i + 1);
+              }}
+              className="btn-teal text-xs"
+            >
+              提升熟练度并下一张
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Collocations List */}
+      {!flashcardMode && tab === 'colloc' && (
+        <div className="space-y-4">
+          <form onSubmit={handleAddColloc} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
+            <input
+              value={newPhrase}
+              onChange={(e) => setNewPhrase(e.target.value)}
+              placeholder="新增英文搭配（如 curb emissions）"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              required
+            />
+            <input
+              value={newZh}
+              onChange={(e) => setNewZh(e.target.value)}
+              placeholder="中文释义（如 控制排放）"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              required
+            />
+            <input
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="所属话题"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            />
+            <button type="submit" className="btn-navy text-xs">
+              <Plus className="h-3.5 w-3.5" />
+              添加到记忆库 (0积分)
+            </button>
+          </form>
+
+          {aiSentenceCard && (
+            <div className="card-surface border-indigo-200 bg-indigo-50/50 p-4 text-xs">
+              <div className="font-bold text-[#5B4FE9]">AI 语境造句：{aiSentenceCard.phrase}</div>
+              <div className="mt-2 space-y-2">
+                {aiSentenceCard.sentences.map((s, i) => (
+                  <div key={i} className="rounded-lg bg-white p-2.5">
+                    <div className="font-serif text-slate-900">{s.en}</div>
+                    <div className="mt-0.5 text-slate-500">{s.zh}</div>
+                  </div>
+                ))}
+              </div>
+              {aiSentenceCard.tipZh && <div className="mt-2 text-slate-600">避坑：{aiSentenceCard.tipZh}</div>}
+            </div>
+          )}
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {filteredCollocs.map((c) => (
+              <div key={c.id} className="card-surface flex flex-col justify-between p-4">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-serif text-base font-bold text-[#1E3A5F]">{c.phrase}</span>
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                      {c.category}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-sm text-slate-700">{c.zh}</div>
+                  {c.avoid && (
+                    <div className="mt-1 text-xs text-rose-600">避免中式表达：{c.avoid}</div>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => cycleMastery('colloc', c.id)}
+                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
+                    title="点击切换熟练度"
+                  >
+                    <span>熟练度：</span>
+                    {[1, 2, 3].map((dot) => (
+                      <span
+                        key={dot}
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          c.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
+                        }`}
+                      />
+                    ))}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyAi}
+                    onClick={() => handleAiCollocSentence(c.phrase, c.zh, c.category)}
+                    className="inline-flex items-center gap-1 rounded-md bg-[#5B4FE9]/10 px-2.5 py-1 font-semibold text-[#5B4FE9] hover:bg-[#5B4FE9]/20"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    AI 造句 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.collocFen ?? 20)}积分)
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Vocab Book */}
+      {!flashcardMode && tab === 'vocab' && (
+        <div className="space-y-4">
+          <form onSubmit={handleAddVocab} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
+            <input
+              value={newWord}
+              onChange={(e) => setNewWord(e.target.value)}
+              placeholder="英文单词（如 exacerbate）"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              required
+            />
+            <input
+              value={newMeaning}
+              onChange={(e) => setNewMeaning(e.target.value)}
+              placeholder="中文释义（如 使恶化）"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              required
+            />
+            <input
+              value={newWordExample}
+              onChange={(e) => setNewWordExample(e.target.value)}
+              placeholder="例句（可选）"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            />
+            <button type="submit" className="btn-navy text-xs">
+              <Plus className="h-3.5 w-3.5" />
+              收录到生词本
+            </button>
+          </form>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {filteredVocab.map((v) => (
+              <div key={v.id} className="card-surface p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-serif text-base font-bold text-slate-900">{v.word}</span>
+                    {v.phonetic && <span className="ml-2 text-xs text-slate-400">{v.phonetic}</span>}
+                    {v.pos && <span className="ml-1 text-xs italic text-slate-500">{v.pos}</span>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => cycleMastery('vocab', v.id)}
+                    className="inline-flex items-center gap-1"
+                    title="点击切换熟练度"
+                  >
+                    {[1, 2, 3].map((dot) => (
+                      <span
+                        key={dot}
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          v.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
+                        }`}
+                      />
+                    ))}
+                  </button>
+                </div>
+                <div className="mt-1 text-sm font-medium text-[#1E3A5F]">{v.meaning}</div>
+                {v.example && <div className="mt-1.5 font-serif text-xs text-slate-600">{v.example}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Logic Chains */}
+      {tab === 'logic' && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {progress.logicChains.map((lc) => (
+            <div key={lc.id} className="card-surface p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">{lc.title}</h3>
+                <span className="rounded bg-[#1E3A5F]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1E3A5F]">
+                  {lc.type}
+                </span>
+              </div>
+              <ol className="mt-3 space-y-1.5 text-xs text-slate-700">
+                {lc.steps.map((s, i) => (
+                  <li key={i} className="rounded-lg bg-[#F6F4EF] px-3 py-2">
+                    {s}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Examples */}
+      {tab === 'examples' && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {progress.examples.map((ex) => (
+            <div key={ex.id} className="card-surface p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">{ex.title}</h3>
+                <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-[#0D9488]">
+                  {ex.topic}
+                </span>
+              </div>
+              <p className="mt-2 font-serif text-xs leading-relaxed text-slate-700">{ex.content}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Spelling Blacklist */}
+      {tab === 'spelling' && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {SEED_DATA.spellingBlacklist.map((item) => (
+            <div key={item.correct} className="card-surface p-4 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-serif text-base font-bold text-[#0D9488]">{item.correct}</span>
+                <span className="text-rose-600 line-through">{item.typos.join(' / ')}</span>
+              </div>
+              <p className="mt-1.5 text-slate-600">{item.note}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

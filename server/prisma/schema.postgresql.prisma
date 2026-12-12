@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String          @id @default(cuid())
+  email           String          @unique
+  passwordHash    String
+  nickname        String          @default("")
+  role            String          @default("user") // "admin" | "user"
+  isEmailVerified Boolean         @default(false)
+  isActivated     Boolean         @default(false)
+  activatedAt     DateTime?
+  creditsFen      Int             @default(0) // 100 fen = 1.00 credit = 1.00 RMB
+  aiBillingMode   String          @default("site_paid") // "byok" | "site_paid"
+  byokProvider    String          @default("gemini")
+  byokModel       String          @default("gemini-2.5-flash")
+  byokBaseUrl     String          @default("")
+  byokApiKeyEnc   String          @default("")
+  examDate        String          @default("2026-12-18")
+  targetBand      Float           @default(6.5)
+  progressJson    String          @default("{}")
+  dailyAiCount    Int             @default(0)
+  dailyAiDate     String          @default("")
+  lastAiAt        DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  submissions     Submission[]
+  redeemedCodes   RedeemCode[]    @relation("CodeRedeemer")
+  billingLedgers  BillingLedger[]
+  aiUsageLogs     AiUsageLog[]
+}
+
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  purpose   String   @default("register") // "register" | "reset"
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}
+
+model Submission {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId        String
+  task           String
+  title          String
+  topic          String
+  essay          String
+  wordCount      Int
+  bandScore      Float    @default(0)
+  aiFeedbackJson String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model RedeemCode {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  kind         String    // "activation" | "topup"
+  amountFen    Int       @default(0)
+  note         String    @default("")
+  usedByUserId String?
+  usedByUser   User?     @relation("CodeRedeemer", fields: [usedByUserId], references: [id], onDelete: SetNull)
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([kind, usedAt])
+}
+
+model BillingLedger {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind            String   // "activation" | "topup" | "ai_spend" | "admin_grant"
+  amountFen       Int
+  balanceAfterFen Int
+  description     String
+  refId           String?
+  createdAt       DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AiCache {
+  id           String   @id @default(cuid())
+  cacheKey     String   @unique
+  action       String
+  responseJson String
+  hitCount     Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model AiUsageLog {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action              String
+  billingMode         String   // "byok" | "site_paid" | "cache"
+  provider            String
+  model               String
+  cacheHit            Boolean  @default(false)
+  promptTokensEst     Int      @default(0)
+  completionTokensEst Int      @default(0)
+  chargedFen          Int      @default(0)
+  status              String   @default("ok")
+  errorMsg            String   @default("")
+  createdAt           DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model SiteConfig {
+  id                  Int      @id @default(1)
+  activationPriceFen  Int      @default(990)
+  siteAiProvider      String   @default("gemini")
+  siteAiModel         String   @default("gemini-2.5-flash")
+  siteAiBaseUrl       String   @default("")
+  siteAiApiKeyEnc     String   @default("")
+  smtpHost            String   @default("")
+  smtpPort            Int      @default(465)
+  smtpSecure          Boolean  @default(true)
+  smtpUser            String   @default("")
+  smtpPassEnc         String   @default("")
+  smtpFrom            String   @default("")
+  priceGradeFen       Int      @default(50)
+  priceGradeModelFen  Int      @default(80)
+  priceModelFen       Int      @default(50)
+  priceBrainstormFen  Int      @default(30)
+  priceCollocFen      Int      @default(20)
+  priceMistakeFen     Int      @default(30)
+  cooldownSeconds     Int      @default(8)
+  dailySiteLimit      Int      @default(30)
+  dailyByokLimit      Int      @default(60)
+  maxGlobalConcurrent Int      @default(6)
+  updatedAt           DateTime @updatedAt
+}
