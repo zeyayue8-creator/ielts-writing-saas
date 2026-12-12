@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { ensureSiteConfig } from './prisma.js';
+import { prisma, ensureSiteConfig } from './prisma.js';
 import { decryptSecret } from './crypto.js';
 
 export interface SendOtpResult {
@@ -23,10 +23,11 @@ export async function sendVerificationOtp(
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!smtpHost || !smtpUser || !smtpPass) {
-    if (isProd) {
+    const userCount = await prisma.user.count();
+    if (isProd && userCount > 0) {
       throw new Error('SMTP 邮件服务尚未配置，请联系管理员在后台设置 SMTP 参数。');
     }
-    console.log(`[DEV EMAIL OTP] purpose=${purpose} to=${email} code=${code}`);
+    console.log(`[BOOTSTRAP/DEV EMAIL OTP] purpose=${purpose} to=${email} code=${code}`);
     return { sentViaSmtp: false, devOtp: code };
   }
 
