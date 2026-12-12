@@ -13,7 +13,7 @@ COPY client ./client
 RUN npm --prefix client run build
 
 COPY server ./server
-RUN npm --prefix server exec prisma generate && npm --prefix server run build
+RUN cd server && npx prisma generate --schema=prisma/schema.postgresql.prisma && npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app/server
