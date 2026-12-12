@@ -21,6 +21,15 @@ export function AuthPage() {
   const [countdown, setCountdown] = useState(0);
   const [devOtpHint, setDevOtpHint] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpStatus, setOtpStatus] = useState<{
+    ok: boolean;
+    text: string;
+    isExisting?: boolean;
+  } | null>(null);
+
+  const cleanEmail = (raw: string) =>
+    raw.trim().replace(/＠/g, '@').replace(/[。．]/g, '.').toLowerCase();
 
   useEffect(() => {
     if (user) {
@@ -35,40 +44,54 @@ export function AuthPage() {
   }, [countdown]);
 
   const handleSendOtp = async () => {
-    if (!email.trim()) {
-      showToast('请先填写邮箱地址', 'err');
+    const normalized = cleanEmail(email);
+    if (!normalized) {
+      const msg = '请先填写邮箱地址';
+      setOtpStatus({ ok: false, text: msg });
+      showToast(msg, 'err');
       return;
     }
-    setBusy(true);
+    setEmail(normalized);
+    setSendingOtp(true);
+    setOtpStatus(null);
     try {
       const purpose = mode === 'reset' ? 'reset' : 'register';
       const res = await apiFetch<{ ok: boolean; message: string; devOtp?: string }>('/api/auth/send-otp', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim(), purpose })
+        body: JSON.stringify({ email: normalized, purpose })
       });
       setCountdown(60);
       if (res.devOtp) {
         setDevOtpHint(res.devOtp);
         setOtpCode(res.devOtp);
+        setOtpStatus({ ok: true, text: `引导模式：验证码 ${res.devOtp} 已自动填入。` });
       } else {
         setDevOtpHint('');
+        setOtpStatus({
+          ok: true,
+          text: `✓ 验证码已发送至 ${normalized}，请查收邮件（若未收到请查看垃圾箱）。`
+        });
       }
       showToast(res.message);
     } catch (err: any) {
-      showToast(err?.message || '发送验证码失败', 'err');
+      const msg = err?.message || '发送验证码失败，请稍后重试';
+      setOtpStatus({ ok: false, text: msg, isExisting: err?.code === 'EMAIL_EXISTS' });
+      showToast(msg, 'err');
     } finally {
-      setBusy(false);
+      setSendingOtp(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalized = cleanEmail(email);
+    setEmail(normalized);
     setBusy(true);
     try {
       if (mode === 'login') {
         const res = await apiFetch<{ token: string; user: any }>('/api/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email: email.trim(), password })
+          body: JSON.stringify({ email: normalized, password })
         });
         await loginWithToken(res.token, res.user);
         showToast('登录成功，欢迎回来！');
@@ -77,7 +100,7 @@ export function AuthPage() {
         const res = await apiFetch<{ token: string; user: any }>('/api/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            email: email.trim(),
+            email: normalized,
             otpCode: otpCode.trim(),
             password,
             nickname: nickname.trim()
@@ -94,7 +117,7 @@ export function AuthPage() {
         const res = await apiFetch<{ message: string }>('/api/auth/reset-password', {
           method: 'POST',
           body: JSON.stringify({
-            email: email.trim(),
+            email: normalized,
             otpCode: otpCode.trim(),
             newPassword: password
           })
@@ -201,13 +224,34 @@ export function AuthPage() {
                 </div>
                 <button
                   type="button"
-                  disabled={busy || countdown > 0}
+                  disabled={sendingOtp || busy || countdown > 0}
                   onClick={handleSendOtp}
-                  className="rounded-lg border border-[#1E3A5F] px-3 py-2 text-xs font-semibold text-[#1E3A5F] transition hover:bg-[#1E3A5F]/5 disabled:opacity-50"
+                  className="shrink-0 rounded-lg border border-[#1E3A5F] px-3 py-2 text-xs font-semibold text-[#1E3A5F] transition hover:bg-[#1E3A5F]/5 disabled:opacity-50"
                 >
-                  {countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
+                  {sendingOtp ? '发送中...' : countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
                 </button>
               </div>
+              {otpStatus && (
+                <div
+                  className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
+                    otpStatus.ok ? 'bg-teal-50 text-teal-800' : 'bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  <span>{otpStatus.text}</span>
+                  {otpStatus.isExisting && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('login');
+                        setOtpStatus(null);
+                      }}
+                      className="font-bold text-[#1E3A5F] underline"
+                    >
+                      点此直接去登录 →
+                    </button>
+                  )}
+                </div>
+              )}
               {devOtpHint && (
                 <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
                   开发模式提示（未配置真实 SMTP）：测试验证码为 <strong className="font-mono">{devOtpHint}</strong>，已为您自动填入。

@@ -9,25 +9,33 @@ import { requireAuth, sanitizeUser, signAuthToken, type AuthRequest } from '../m
 
 export const authRouter = Router();
 
+const emailSchema = z.preprocess(
+  (val) =>
+    typeof val === 'string'
+      ? val.trim().replace(/＠/g, '@').replace(/[。．]/g, '.').toLowerCase()
+      : val,
+  z.string().email('请输入有效邮箱地址')
+);
+
 const sendOtpSchema = z.object({
-  email: z.string().email('请输入有效邮箱地址'),
+  email: emailSchema,
   purpose: z.enum(['register', 'reset']).default('register')
 });
 
 const registerSchema = z.object({
-  email: z.string().email('请输入有效邮箱地址'),
+  email: emailSchema,
   otpCode: z.string().trim().length(6, '请输入 6 位数字验证码'),
   password: z.string().min(6, '密码至少需要 6 位'),
   nickname: z.string().trim().max(30).optional().default('')
 });
 
 const loginSchema = z.object({
-  email: z.string().email('请输入有效邮箱地址'),
+  email: emailSchema,
   password: z.string().min(1, '请输入密码')
 });
 
 const resetSchema = z.object({
-  email: z.string().email('请输入有效邮箱地址'),
+  email: emailSchema,
   otpCode: z.string().trim().length(6, '请输入 6 位数字验证码'),
   newPassword: z.string().min(6, '新密码至少需要 6 位')
 });
@@ -64,6 +72,8 @@ authRouter.post('/send-otp', async (req, res) => {
     }
 
     const code = String(crypto.randomInt(100000, 1000000));
+    const mailRes = await sendVerificationOtp(email, code, purpose);
+
     await prisma.emailOtp.create({
       data: {
         email,
@@ -72,8 +82,6 @@ authRouter.post('/send-otp', async (req, res) => {
         expiresAt: new Date(Date.now() + 10 * 60 * 1000)
       }
     });
-
-    const mailRes = await sendVerificationOtp(email, code, purpose);
     res.json({
       ok: true,
       sentViaSmtp: mailRes.sentViaSmtp,

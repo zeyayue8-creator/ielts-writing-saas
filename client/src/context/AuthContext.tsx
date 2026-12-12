@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       {toast && (
-        <div className="fixed bottom-20 right-4 z-[90] max-w-sm md:bottom-6">
+        <div className="fixed top-16 left-4 right-4 z-[90] mx-auto max-w-sm md:top-auto md:bottom-6 md:left-auto md:right-4">
           <div
             className={`rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${
               toast.type === 'err' ? 'bg-rose-600' : 'bg-[#1E3A5F]'
