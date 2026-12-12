@@ -14,6 +14,7 @@ import {
 import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
+import { Task1Diagram } from '../components/Task1Diagram';
 import type { SubmissionItem } from '../types';
 
 function countWords(text: string): number {
@@ -59,6 +60,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   const [savingDraft, setSavingDraft] = useState<boolean>(false);
   const [brainstormRes, setBrainstormRes] = useState<any>(null);
   const [gradeRes, setGradeRes] = useState<any>(null);
+  const [showKeyData, setShowKeyData] = useState<boolean>(false);
 
   const filteredLevels = useMemo(
     () => (selectedTopic === 'ALL' ? levels : levels.filter((l) => l.topic === selectedTopic)),
@@ -91,6 +93,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
     setTimerRunning(false);
     setBrainstormRes(null);
     setGradeRes(null);
+    setShowKeyData(false);
   }, [activeLevel?.id]);
 
   useEffect(() => {
@@ -477,10 +480,23 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               {activeLevel.promptZh}
             </div>
 
+            {activeLevel.task === 'Task 1' && <Task1Diagram level={activeLevel} />}
+
             {activeLevel.keyData && (
-              <div className="mt-3 rounded-lg border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-teal-900">
-                <strong>图表关键数据：</strong>
-                {activeLevel.keyData}
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowKeyData((v) => !v)}
+                  className="text-[11px] font-semibold text-[#0D9488] hover:underline"
+                >
+                  {showKeyData ? '▾ 隐藏图表数据文字提示' : '▸ 显示图表数据文字提示（模考建议先只看上方图示）'}
+                </button>
+                {showKeyData && (
+                  <div className="mt-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-teal-900">
+                    <strong>图表关键数据：</strong>
+                    {activeLevel.keyData}
+                  </div>
+                )}
               </div>
             )}
 
