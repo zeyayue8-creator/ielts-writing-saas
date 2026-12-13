@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { UserAiModal } from './components/UserAiModal';
 import { PageTransition } from './components/Motion';
+import { ParticleCanvas } from './components/ParticleCanvas';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { ActivatePage } from './pages/ActivatePage';
@@ -70,7 +71,8 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="flex min-h-screen flex-col">
+        <ParticleCanvas />
+        <div className="relative z-10 flex min-h-screen flex-col">
           <Navbar />
           <main className="flex-1">
             <Suspense fallback={<RouteSkeleton />}>

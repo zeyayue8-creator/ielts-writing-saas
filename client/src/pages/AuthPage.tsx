@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, Lock, User, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { SpotlightCard } from '../components/Motion';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -133,8 +134,10 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-10 sm:py-14">
-      <div className="card-surface overflow-hidden p-6 sm:p-8">
+    <div className="relative mx-auto max-w-md px-4 py-10 sm:py-14">
+      <div className="pointer-events-none absolute -left-10 top-6 h-48 w-48 rounded-full bg-[#5B4FE9]/15 blur-3xl animate-aurora-a" />
+      <div className="pointer-events-none absolute -right-10 bottom-6 h-48 w-48 rounded-full bg-[#0D9488]/15 blur-3xl animate-aurora-b" />
+      <SpotlightCard glowColor="rgba(91, 79, 233, 0.14)" className="overflow-hidden p-6 sm:p-8">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#162C49] via-[#1E3A5F] to-[#0D9488] font-editorial text-xl font-bold text-[#FAF8F3] shadow-md ring-1 ring-inset ring-white/25">
             雅
@@ -304,7 +307,7 @@ export function AuthPage() {
               : '确认重置密码'}
           </button>
         </form>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

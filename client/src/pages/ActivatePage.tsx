@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle2, Sparkles, Ticket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, fenToYuan } from '../lib/api';
+import { SpotlightCard } from '../components/Motion';
 
 export function ActivatePage() {
   const { user, sitePublic, refreshMe, showToast } = useAuth();
@@ -36,8 +37,10 @@ export function ActivatePage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10 sm:py-14">
-      <div className="card-surface overflow-hidden p-0">
+    <div className="relative mx-auto max-w-lg px-4 py-10 sm:py-14">
+      <div className="pointer-events-none absolute -left-8 top-8 h-48 w-48 rounded-full bg-amber-400/15 blur-3xl animate-aurora-a" />
+      <div className="pointer-events-none absolute -right-8 bottom-8 h-48 w-48 rounded-full bg-[#5B4FE9]/15 blur-3xl animate-aurora-b" />
+      <SpotlightCard glowColor="rgba(245, 158, 11, 0.14)" className="overflow-hidden p-0">
         {/* VIP Pass Banner */}
         <div className="relative bg-gradient-to-r from-[#162C49] via-[#1E3A5F] to-[#2B5282] px-6 py-6 text-white sm:px-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/20 blur-2xl" />
@@ -99,7 +102,7 @@ export function ActivatePage() {
             </button>
           </form>
         </div>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

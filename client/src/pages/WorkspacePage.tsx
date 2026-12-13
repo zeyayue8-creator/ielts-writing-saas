@@ -21,6 +21,7 @@ import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
 import { Task1Diagram } from '../components/Task1Diagram';
+import { fireSparkleBurst } from '../components/ParticleCanvas';
 import type { SubmissionItem } from '../types';
 
 function countWords(text: string): number {
@@ -200,6 +201,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
       setSubmissions((prev) => [res.submission, ...prev]);
       await saveProgress(nextProgress);
+      fireSparkleBurst();
       showToast('已完成本地自测打卡并同步至学习档案（0 积分）');
     } catch (err: any) {
       showToast(err?.message || '提交保存失败', 'err');
@@ -348,6 +350,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
       setSubmissions((prev) => [subRes.submission, ...prev]);
       await saveProgress(nextProgress);
+      fireSparkleBurst();
 
       showToast(
         aiRes.billing.cacheHit
@@ -1030,7 +1033,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             ).length;
 
             return (
-              <div className="card-surface overflow-hidden border-indigo-200/90 p-5 space-y-5">
+              <div className="card-surface animate-page-enter overflow-hidden border-indigo-200/90 p-5 space-y-5">
                 {/* 1. Overall Score + Comprehensive Summary */}
                 <div className="-mx-5 -mt-5 border-b border-indigo-100/80 bg-gradient-to-r from-[#1E3A5F]/[0.04] via-indigo-50/45 to-teal-50/35 px-5 py-4">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">

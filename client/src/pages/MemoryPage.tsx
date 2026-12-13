@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { SEED_DATA } from '../data/seedData';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
+import { fireSparkleBurst } from '../components/ParticleCanvas';
 
 type MemoryTab = 'colloc' | 'logic' | 'examples' | 'vocab' | 'spelling';
 
@@ -344,6 +345,7 @@ export function MemoryPage() {
             setQuizStreak((s) => s + 1);
             setQuizFeedback({ ok: true, answer: targetText });
             setQuizShake(false);
+            fireSparkleBurst();
             if (qCard.mastery < 3) {
               await cycleMastery(tab === 'vocab' ? 'vocab' : 'colloc', qCard.id);
             }

@@ -3,7 +3,7 @@ import { Sparkles, Trash2, FileJson, FileText, TrendingUp, Calendar, Columns2, C
 import { useAuth } from '../context/AuthContext';
 import { SEED_DATA } from '../data/seedData';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
-import { RevealOnScroll } from '../components/Motion';
+import { RevealOnScroll, SpotlightCard, AnimatedNumber } from '../components/Motion';
 
 function triggerDownload(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -225,40 +225,43 @@ export function HistoryPage() {
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <RevealOnScroll delayMs={0}>
-          <div className="card-surface relative overflow-hidden p-4">
+          <SpotlightCard tilt glowColor="rgba(30, 58, 95, 0.14)" className="relative overflow-hidden p-4">
             <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1E3A5F] to-[#3B669C]" />
             <div className="text-xs font-medium text-slate-500">真题闯关总进度</div>
             <div className="mt-1.5 text-2xl font-extrabold text-[#1E3A5F]">
-              {stats.doneTotal} <span className="text-sm font-medium text-slate-400">/ {SEED_DATA.levels.length}</span>
+              <AnimatedNumber value={stats.doneTotal} />{' '}
+              <span className="text-sm font-medium text-slate-400">/ {SEED_DATA.levels.length}</span>
             </div>
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
         <RevealOnScroll delayMs={60}>
-          <div className="card-surface relative overflow-hidden p-4">
+          <SpotlightCard tilt glowColor="rgba(91, 79, 233, 0.14)" className="relative overflow-hidden p-4">
             <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED]" />
             <div className="text-xs font-medium text-slate-500">AI 均分 / 最高分</div>
             <div className="mt-1.5 text-2xl font-extrabold text-[#5B4FE9]">
               {stats.avgBand} <span className="text-sm font-medium text-slate-400">/ {stats.bestBand}</span>
             </div>
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
         <RevealOnScroll delayMs={120}>
-          <div className="card-surface relative overflow-hidden p-4">
+          <SpotlightCard tilt glowColor="rgba(71, 85, 105, 0.12)" className="relative overflow-hidden p-4">
             <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-slate-600 to-slate-400" />
             <div className="text-xs font-medium text-slate-500">累计实战写作字数</div>
             <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
-              {stats.totalWords.toLocaleString()} <span className="text-sm font-medium text-slate-400">词</span>
+              <AnimatedNumber value={stats.totalWords} />{' '}
+              <span className="text-sm font-medium text-slate-400">词</span>
             </div>
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
         <RevealOnScroll delayMs={180}>
-          <div className="card-surface relative overflow-hidden p-4">
+          <SpotlightCard tilt glowColor="rgba(13, 148, 136, 0.15)" className="relative overflow-hidden p-4">
             <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#0D9488] to-[#14B8A6]" />
             <div className="text-xs font-medium text-slate-500">完全掌握 (3星) 词搭</div>
             <div className="mt-1.5 text-2xl font-extrabold text-[#0D9488]">
-              {stats.masteredCount} <span className="text-sm font-medium text-slate-400">项</span>
+              <AnimatedNumber value={stats.masteredCount} />{' '}
+              <span className="text-sm font-medium text-slate-400">项</span>
             </div>
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
       </div>
 
