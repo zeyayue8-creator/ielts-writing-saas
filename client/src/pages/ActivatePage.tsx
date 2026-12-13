@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, CheckCircle2, Sparkles, Ticket } from 'lucide-react';
+import { Lock, CheckCircle2, Sparkles, Ticket, Crown, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, fenToYuan } from '../lib/api';
 import { SpotlightCard } from '../components/Motion';
@@ -37,72 +37,109 @@ export function ActivatePage() {
   };
 
   return (
-    <div className="relative mx-auto max-w-lg px-4 py-10 sm:py-14">
-      <div className="pointer-events-none absolute -left-8 top-8 h-48 w-48 rounded-full bg-amber-400/15 blur-3xl animate-aurora-a" />
-      <div className="pointer-events-none absolute -right-8 bottom-8 h-48 w-48 rounded-full bg-[#5B4FE9]/15 blur-3xl animate-aurora-b" />
-      <SpotlightCard glowColor="rgba(245, 158, 11, 0.14)" className="overflow-hidden p-0">
-        {/* VIP Pass Banner */}
-        <div className="relative bg-gradient-to-r from-[#162C49] via-[#1E3A5F] to-[#2B5282] px-6 py-6 text-white sm:px-8">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/20 blur-2xl" />
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-inset ring-amber-300/30">
-              <Lock className="h-5 w-5" />
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-14">
+      <div className="grid items-center gap-6 lg:grid-cols-12">
+        {/* Left: 3D Metallic Obsidian VIP Founding Pass */}
+        <div className="lg:col-span-5">
+          <SpotlightCard
+            tilt
+            surface="dark"
+            glowColor="rgba(245, 158, 11, 0.22)"
+            className="metallic-pass rounded-[26px] border border-amber-300/25 p-6 text-white sm:p-7"
+          >
+            <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-45" />
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl animate-aurora-a" />
+            <div className="pointer-events-none absolute -bottom-12 -left-10 h-40 w-40 rounded-full bg-indigo-500/20 blur-3xl animate-aurora-b" />
+
+            <div className="relative space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/35 bg-gradient-to-br from-amber-300/25 to-amber-500/15 text-amber-300 shadow-inner">
+                  <Crown className="h-5 w-5" />
+                </div>
+                <span className="rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-200">
+                  VIP FOUNDING PASS
+                </span>
+              </div>
+
+              <div>
+                <div className="text-[11px] uppercase tracking-widest text-slate-400">永久会员通行证</div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-3xl font-extrabold text-amber-300">
+                    ¥{fenToYuan(sitePublic?.activationPriceFen ?? 990)}
+                  </span>
+                  <span className="text-xs text-slate-400">一次开通 · 永久有效</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400">持卡学员邮箱</div>
+                <div className="mt-0.5 truncate font-mono font-semibold text-white">{user?.email || '-'}</div>
+              </div>
+
+              <div className="space-y-2 text-xs text-slate-300">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal-300" />
+                  <span>53 道剑雅真题 + 交互原版图表永久访问</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal-300" />
+                  <span>记忆库 3D 翻卡 &amp; Obsidian 导出 0 Token</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                  <span>支持自带 AI Key 或 1:1 透明积分按次批改</span>
+                </div>
+              </div>
             </div>
-            <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-inset ring-amber-300/30">
-              永久学习通行证 · ¥{fenToYuan(sitePublic?.activationPriceFen ?? 990)}
-            </span>
-          </div>
-          <h1 className="relative mt-4 text-xl font-extrabold tracking-tight">
-            解锁全站 53 关剑雅写作工作室
-          </h1>
-          <p className="relative mt-1.5 text-xs leading-relaxed text-slate-200">
-            邮箱 <strong className="text-white">{user?.email}</strong> 已通过验证，输入一次性激活码即刻开启练习
-          </p>
+          </SpotlightCard>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-5">
-          <ul className="card-paper space-y-2.5 p-4 text-xs text-slate-700">
-            <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
-              <span>35 道大作文 + 18 道小作文全真题库、交互图示与云端草稿同步</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
-              <span>57 组高频搭配 + 9 套逻辑链 + 18 组例证 + 3D 闪卡拼写默写</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Sparkles className="h-4 w-4 shrink-0 text-[#5B4FE9]" />
-              <span>支持自备 API Key（0 站内积分）或按 1:1 充值调用 AI 逐句精改</span>
-            </li>
-          </ul>
-
-          {sitePublic?.purchaseGuideText && (
-            <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-4 py-3 text-xs leading-relaxed text-amber-900">
-              <strong className="block text-amber-950">购码与开通指引：</strong>
-              {sitePublic.purchaseGuideText}
+        {/* Right: Clean Redemption Form Card */}
+        <div className="lg:col-span-7">
+          <SpotlightCard className="p-6 sm:p-8 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B1221] text-amber-300">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">输入激活码解锁全站功能</h1>
+                <p className="text-xs text-slate-500">邮箱已验证通过，核销一次性激活码后即刻跳转写作区</p>
+              </div>
             </div>
-          )}
 
-          <form onSubmit={handleActivate} className="space-y-3">
-            <label className="block text-xs font-semibold text-slate-700">
-              输入站长签发的一次性激活码（如 VIP-XXXX-XXXX）
-            </label>
-            <div className="relative">
-              <Ticket className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="VIP-XXXX-XXXX"
-                required
-                className="input-refined w-full py-2.5 pl-9 pr-3 font-mono text-sm uppercase tracking-wider"
-              />
+            {sitePublic?.purchaseGuideText && (
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/85 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                <strong className="block text-amber-950">购码与开通指引：</strong>
+                {sitePublic.purchaseGuideText}
+              </div>
+            )}
+
+            <form onSubmit={handleActivate} className="space-y-3.5">
+              <label className="block text-xs font-semibold text-slate-700">
+                激活兑换码（格式如 VIP-XXXX-XXXX）
+              </label>
+              <div className="relative">
+                <Ticket className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="VIP-XXXX-XXXX"
+                  required
+                  className="input-refined w-full py-2.5 pl-10 pr-3 font-mono text-sm uppercase tracking-wider"
+                />
+              </div>
+              <button type="submit" disabled={submitting} className="btn-navy w-full py-3">
+                {submitting ? '核销激活中...' : '立即激活通行证并进入写作区'}
+              </button>
+            </form>
+
+            <div className="flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0D9488]" />
+              <span>无任何隐形续费或自动扣款 · 站长直发激活保障</span>
             </div>
-            <button type="submit" disabled={submitting} className="btn-navy w-full py-2.5">
-              {submitting ? '核销激活中...' : '立即激活并进入写作工作区'}
-            </button>
-          </form>
+          </SpotlightCard>
         </div>
-      </SpotlightCard>
+      </div>
     </div>
   );
 }

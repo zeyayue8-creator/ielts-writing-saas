@@ -43,7 +43,7 @@ export function RevealOnScroll({
           observer.disconnect();
         }
       },
-      { threshold: 0.01, rootMargin: '80px 0px 80px 0px' }
+      { threshold: 0.01, rootMargin: '220px 0px 220px 0px' }
     );
 
     observer.observe(el);
@@ -67,11 +67,13 @@ export function SpotlightCard({
   children,
   className = '',
   tilt = false,
+  surface = 'light',
   glowColor = 'rgba(91, 79, 233, 0.13)'
 }: {
   children: React.ReactNode;
   className?: string;
   tilt?: boolean;
+  surface?: 'light' | 'dark' | 'none';
   glowColor?: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -100,6 +102,9 @@ export function SpotlightCard({
     if (tilt) setTransformStyle('');
   };
 
+  const baseSurface =
+    surface === 'dark' ? 'obsidian-stage' : surface === 'none' ? '' : 'card-surface';
+
   return (
     <div
       ref={ref}
@@ -109,7 +114,7 @@ export function SpotlightCard({
         transform: transformStyle || undefined,
         transition: transformStyle ? 'transform 120ms ease-out' : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)'
       }}
-      className={`card-surface spotlight-card ${className}`}
+      className={`${baseSurface} spotlight-card ${className}`}
     >
       {children}
     </div>

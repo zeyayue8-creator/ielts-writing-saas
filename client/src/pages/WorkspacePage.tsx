@@ -489,27 +489,33 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6">
-      {/* Workspace Banner + Topic Filter Pills */}
-      <div className="card-surface mb-5 p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div className="mx-auto max-w-[1380px] px-3 py-5 sm:px-6 space-y-5">
+      {/* Dark Obsidian Top Command Banner + Topic Filter Rail */}
+      <div className="obsidian-stage p-4 sm:p-5 space-y-3.5">
+        <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-45" />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#5B4FE9]/25 blur-3xl animate-aurora-a" />
+
+        <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-1.5 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-                {taskType === 'Task 2' ? '大作文独立工作区 · Task 2' : '小作文独立工作区 · Task 1'}
+              <span className="rounded-md bg-teal-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-300 ring-1 ring-teal-400/30">
+                IELTS ACADEMIC · {taskType}
+              </span>
+              <h1 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                {taskType === 'Task 2' ? '大作文独立写作工作室' : '小作文独立图表工作室'}
               </h1>
-              <span className="rounded-full bg-[#0D9488]/10 px-2.5 py-0.5 text-xs font-bold text-[#0D9488]">
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-teal-300">
                 已通关 {doneCount} / {levels.length} ({masteryPct}%)
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="h-1.5 w-36 overflow-hidden rounded-full bg-slate-100 sm:w-48">
+              <div className="h-1.5 w-36 overflow-hidden rounded-full bg-white/10 sm:w-48">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#1E3A5F] to-[#0D9488] transition-all duration-500"
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-teal-300 transition-all duration-500"
                   style={{ width: `${masteryPct}%` }}
                 />
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-300">
                 {taskType === 'Task 2'
                   ? '40 分钟 / 250+ 词 · 选关、计时与拼写排雷均 0 Token'
                   : '20 分钟 / 150+ 词 · 原版交互图示 + 双栏范文对照'}
@@ -522,7 +528,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               type="button"
               onClick={() => goStepLevel(-1)}
               title="上一关"
-              className="rounded-xl border border-slate-200/90 bg-white p-2 text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+              className="rounded-xl border border-white/15 bg-white/10 p-2 text-slate-200 transition hover:bg-white/20 hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -530,7 +536,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             <select
               value={activeLevel.id}
               onChange={(e) => setActiveLevelId(e.target.value)}
-              className="input-refined max-w-[240px] px-3 py-2 text-xs font-semibold text-slate-800 sm:max-w-[300px]"
+              className="max-w-[235px] rounded-xl border border-white/15 bg-[#121D36] px-3 py-2 text-xs font-semibold text-white focus:border-teal-400 focus:outline-none sm:max-w-[300px]"
             >
               {filteredLevels.map((l, idx) => {
                 const done = Boolean(progress.completedLevels[l.id]);
@@ -547,7 +553,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               type="button"
               onClick={() => goStepLevel(1)}
               title="下一关"
-              className="rounded-xl border border-slate-200/90 bg-white p-2 text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+              className="rounded-xl border border-white/15 bg-white/10 p-2 text-slate-200 transition hover:bg-white/20 hover:text-white"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -555,7 +561,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
         </div>
 
         {/* Interactive Horizontal Topic Filter Rail */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 pt-3 text-xs font-semibold">
+        <div className="no-scrollbar relative flex items-center gap-1.5 overflow-x-auto border-t border-white/10 pt-3 text-xs font-semibold">
           <button
             type="button"
             onClick={() => {
@@ -564,8 +570,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             }}
             className={`shrink-0 rounded-full px-3 py-1 transition-all ${
               selectedTopic === 'ALL'
-                ? 'bg-[#1E3A5F] text-white shadow-sm'
-                : 'bg-[#FAF8F3] text-slate-600 border border-[#EAE4D8] hover:bg-white hover:text-slate-900'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             {taskType === 'Task 2' ? `全部话题 (${levels.length})` : `全部图型 (${levels.length})`}
@@ -584,11 +590,11 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                 }}
                 className={`shrink-0 rounded-full px-3 py-1 transition-all ${
                   active
-                    ? 'bg-[#1E3A5F] text-white shadow-sm'
-                    : 'bg-[#FAF8F3] text-slate-600 border border-[#EAE4D8] hover:bg-white hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                    : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
                 }`}
               >
-                {t} <span className={active ? 'opacity-80' : 'text-slate-400'}>· {countInTopic}</span>
+                {t} <span className={active ? 'opacity-90' : 'text-slate-400'}>· {countInTopic}</span>
               </button>
             );
           })}
@@ -847,8 +853,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             <div className="mb-3 space-y-2.5 border-b border-slate-100 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4D8] bg-[#FAF8F3] px-3 py-1.5 font-mono text-sm font-bold text-[#1E3A5F]">
-                    <Clock className="h-4 w-4 text-[#0D9488]" />
+                  <div className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1221] px-3 py-1.5 font-mono text-sm font-bold text-teal-300 shadow-sm">
+                    <Clock className="h-4 w-4 text-teal-300" />
                     {minStr}:{secStr}
                   </div>
                   <button
@@ -1034,25 +1040,60 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
             return (
               <div className="card-surface animate-page-enter overflow-hidden border-indigo-200/90 p-5 space-y-5">
-                {/* 1. Overall Score + Comprehensive Summary */}
-                <div className="-mx-5 -mt-5 border-b border-indigo-100/80 bg-gradient-to-r from-[#1E3A5F]/[0.04] via-indigo-50/45 to-teal-50/35 px-5 py-4">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                {/* 1. Midnight Obsidian Examiner Dossier Header + SVG Band Gauge */}
+                <div className="-mx-5 -mt-5 relative overflow-hidden bg-[#0B1221] px-5 py-5 text-white">
+                  <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-40" />
+                  <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#5B4FE9]/25 blur-3xl" />
+
+                  <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="space-y-1.5 flex-1">
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-[#5B4FE9] shadow-sm">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-400/15 px-2.5 py-0.5 text-[11px] font-bold text-teal-300">
                         <Sparkles className="h-3 w-3" />
-                        已自动同步个人记忆库
+                        已自动同步个人记忆库 · 逐句升格与地道全文
                       </div>
-                      <h3 className="text-base font-extrabold text-slate-900">
-                        AI 考官深度精批报告 · 逐句升格与地道全文
+                      <h3 className="text-base font-extrabold text-white sm:text-lg">
+                        AI 考官深度精批报告
                       </h3>
-                      <p className="whitespace-pre-line text-xs sm:text-[13px] leading-6 text-slate-700">
+                      <p className="whitespace-pre-line text-xs sm:text-[13px] leading-6 text-slate-300">
                         {gradeRes.summaryZh}
                       </p>
                     </div>
-                    <div className="shrink-0 self-start rounded-2xl bg-gradient-to-br from-[#5B4FE9] to-[#7C3AED] px-5 py-3 text-center text-white shadow-md ring-1 ring-inset ring-white/25">
-                      <div className="text-[10px] uppercase tracking-wider opacity-85">Band Score</div>
-                      <div className="mt-0.5 text-2xl font-extrabold">{gradeRes.band ?? '-'}</div>
-                    </div>
+
+                    {/* Circular Band Score Gauge */}
+                    {(() => {
+                      const bandNum = Math.min(9, Math.max(0, Number(gradeRes.band) || 0));
+                      const radius = 32;
+                      const circ = 2 * Math.PI * radius;
+                      const offset = circ * (1 - bandNum / 9);
+                      return (
+                        <div className="relative flex h-24 w-24 shrink-0 self-start items-center justify-center rounded-2xl border border-white/15 bg-white/5 p-2 backdrop-blur-md">
+                          <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
+                            <circle cx="40" cy="40" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="6" />
+                            <circle
+                              cx="40"
+                              cy="40"
+                              r={radius}
+                              fill="none"
+                              stroke="url(#bandGaugeGrad)"
+                              strokeWidth="6"
+                              strokeLinecap="round"
+                              strokeDasharray={circ}
+                              strokeDashoffset={offset}
+                            />
+                            <defs>
+                              <linearGradient id="bandGaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stopColor="#5EEAD4" />
+                                <stop offset="100%" stopColor="#818CF8" />
+                              </linearGradient>
+                            </defs>
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Band</span>
+                            <span className="text-xl font-extrabold text-white">{gradeRes.band ?? '-'}</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 

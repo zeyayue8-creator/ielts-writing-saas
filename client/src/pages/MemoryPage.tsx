@@ -194,27 +194,35 @@ export function MemoryPage() {
   const prices = sitePublic?.prices;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      {/* Header + Subtabs */}
-      <div className="card-surface mb-5 p-5">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 space-y-5">
+      {/* Dark Obsidian Study Header Banner */}
+      <div className="obsidian-stage p-5 sm:p-6">
+        <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-45" />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#0D9488]/25 blur-3xl animate-aurora-a" />
+
+        <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              个人记忆库与手机端背词中心
-            </h1>
-            <p className="mt-1 text-xs text-slate-500">
-              AI 批改后自动收录的高频搭配与生词会实时同步至此；手机端闪卡复习全程消耗 0 Token。
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-teal-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-300 ring-1 ring-teal-400/30">
+                0-TOKEN MEMORY STUDIO
+              </span>
+              <h1 className="text-lg font-extrabold text-white sm:text-xl">
+                个人记忆库与 3D 背词中心
+              </h1>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-300">
+              AI 批改提取的高频搭配与学术词汇实时同步至此；手机端 3D 翻卡与拼写默写全程 0 Token。
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:flex-initial">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="搜索词组、中文释义或话题..."
-                className="w-56 rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-xs focus:border-[#1E3A5F] focus:outline-none"
+                placeholder="搜索词组、释义或话题..."
+                className="w-full rounded-xl border border-white/15 bg-white/10 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-400 focus:border-teal-400 focus:bg-white/15 focus:outline-none sm:w-52"
               />
             </div>
             {(tab === 'colloc' || tab === 'vocab') && (
@@ -227,10 +235,10 @@ export function MemoryPage() {
                     setFlashIdx(0);
                     setFlipped(false);
                   }}
-                  className="btn-teal py-1.5 text-xs"
+                  className="btn-teal py-2 text-xs"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
-                  {flashcardMode ? '退出闪卡' : '闪卡背诵 (0积分)'}
+                  {flashcardMode ? '退出闪卡' : '3D 闪卡背诵 (0积分)'}
                 </button>
                 <button
                   type="button"
@@ -242,7 +250,7 @@ export function MemoryPage() {
                     setQuizHint(false);
                     setQuizFeedback(null);
                   }}
-                  className="btn-navy py-1.5 text-xs"
+                  className="btn-ai py-2 text-xs"
                 >
                   <Keyboard className="h-3.5 w-3.5" />
                   {quizMode ? '退出默写' : '拼写默写闯关 (0积分)'}
@@ -252,7 +260,7 @@ export function MemoryPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-xs font-semibold">
+        <div className="relative mt-4 flex flex-wrap gap-1.5 border-t border-white/10 pt-3.5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => {
@@ -260,8 +268,10 @@ export function MemoryPage() {
               setFlashcardMode(false);
               setQuizMode(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              tab === 'colloc' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-all ${
+              tab === 'colloc'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             <BookMarked className="h-3.5 w-3.5" />
@@ -274,8 +284,10 @@ export function MemoryPage() {
               setFlashcardMode(false);
               setQuizMode(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              tab === 'vocab' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-all ${
+              tab === 'vocab'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             <Languages className="h-3.5 w-3.5" />
@@ -288,8 +300,10 @@ export function MemoryPage() {
               setFlashcardMode(false);
               setQuizMode(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              tab === 'logic' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-all ${
+              tab === 'logic'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             <Link2 className="h-3.5 w-3.5" />
@@ -302,8 +316,10 @@ export function MemoryPage() {
               setFlashcardMode(false);
               setQuizMode(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              tab === 'examples' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-all ${
+              tab === 'examples'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
@@ -316,8 +332,10 @@ export function MemoryPage() {
               setFlashcardMode(false);
               setQuizMode(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${
-              tab === 'spelling' ? 'bg-[#1E3A5F] text-white' : 'bg-slate-100 text-slate-600'
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 transition-all ${
+              tab === 'spelling'
+                ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
             }`}
           >
             <AlertOctagon className="h-3.5 w-3.5" />
@@ -464,15 +482,16 @@ export function MemoryPage() {
                 flipped ? 'rotate-y-180' : ''
               }`}
             >
-              {/* Front Face */}
-              <div className="card-surface backface-hidden absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                <span className="rounded-full bg-[#FAF8F3] px-3 py-1 text-[11px] font-bold text-[#1E3A5F] border border-[#EAE4D8]">
+              {/* Dark Obsidian Front Face */}
+              <div className="backface-hidden obsidian-stage absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
+                <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-40" />
+                <span className="relative rounded-full border border-teal-400/30 bg-teal-400/15 px-3 py-1 text-[11px] font-bold text-teal-300">
                   {tab === 'vocab' ? activeCard.topic || '核心词汇' : activeCard.category}
                 </span>
-                <div className="mt-5 font-editorial text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                <div className="relative mt-5 font-editorial text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {tab === 'vocab' ? activeCard.word : activeCard.phrase}
                 </div>
-                <div className="mt-6 text-xs text-slate-400">先回忆中文释义与考场搭配，再点击翻面</div>
+                <div className="relative mt-6 text-xs text-slate-400">先回忆中文释义与考场搭配，再点击 3D 翻面</div>
               </div>
 
               {/* Back Face */}

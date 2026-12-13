@@ -195,80 +195,82 @@ export function HistoryPage() {
   const targetBand = Number(user?.targetBand || 6.5);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5">
-      {/* Header + Export Actions */}
-      <div className="card-surface flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-            个人备考数据看板 · 档案与 Obsidian 导出
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            共 {submissions.length} 条提交记录 · 所有数据图表均为本地 0-Token 实时可视化统计
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={handleExportObsidian} className="btn-navy text-xs">
-            <FileText className="h-3.5 w-3.5" />
-            导出 Obsidian (.md)
-          </button>
-          <button type="button" onClick={handleExportJson} className="btn-teal text-xs">
-            <FileJson className="h-3.5 w-3.5" />
-            全量 JSON 备份
-          </button>
-          <button type="button" disabled={busyAi} onClick={handleMistakeSummary} className="btn-ai text-xs">
-            <Sparkles className="h-3.5 w-3.5" />
-            AI 错题归纳清单 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.mistakeFen ?? 30)}积分)
-          </button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 space-y-5">
+      {/* Dark Obsidian Executive Analytics Deck */}
+      <div className="obsidian-stage p-5 sm:p-6 space-y-5">
+        <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-45" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[#5B4FE9]/25 blur-3xl animate-aurora-a" />
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <RevealOnScroll delayMs={0}>
-          <SpotlightCard tilt glowColor="rgba(30, 58, 95, 0.14)" className="relative overflow-hidden p-4">
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1E3A5F] to-[#3B669C]" />
-            <div className="text-xs font-medium text-slate-500">真题闯关总进度</div>
-            <div className="mt-1.5 text-2xl font-extrabold text-[#1E3A5F]">
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-200 ring-1 ring-indigo-400/30">
+                ANALYTICS &amp; ARCHIVE
+              </span>
+              <h1 className="text-lg font-extrabold text-white sm:text-xl">
+                个人备考数据看板 · 档案与 Obsidian 导出
+              </h1>
+            </div>
+            <p className="mt-1 text-xs text-slate-300">
+              共 {submissions.length} 条提交记录 · 所有数据图表均为本地 0-Token 实时可视化统计
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExportObsidian}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              <FileText className="h-3.5 w-3.5 text-teal-300" />
+              导出 Obsidian (.md)
+            </button>
+            <button type="button" onClick={handleExportJson} className="btn-teal text-xs">
+              <FileJson className="h-3.5 w-3.5" />
+              全量 JSON 备份
+            </button>
+            <button type="button" disabled={busyAi} onClick={handleMistakeSummary} className="btn-ai text-xs">
+              <Sparkles className="h-3.5 w-3.5" />
+              AI 错题归纳清单 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.mistakeFen ?? 30)}积分)
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Dark Frosted KPI Tiles inside Obsidian Stage */}
+        <div className="relative grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="obsidian-card p-4">
+            <div className="text-xs font-medium text-slate-400">真题闯关总进度</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-white">
               <AnimatedNumber value={stats.doneTotal} />{' '}
               <span className="text-sm font-medium text-slate-400">/ {SEED_DATA.levels.length}</span>
             </div>
-          </SpotlightCard>
-        </RevealOnScroll>
-        <RevealOnScroll delayMs={60}>
-          <SpotlightCard tilt glowColor="rgba(91, 79, 233, 0.14)" className="relative overflow-hidden p-4">
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED]" />
-            <div className="text-xs font-medium text-slate-500">AI 均分 / 最高分</div>
-            <div className="mt-1.5 text-2xl font-extrabold text-[#5B4FE9]">
+          </div>
+          <div className="obsidian-card p-4">
+            <div className="text-xs font-medium text-slate-400">AI 均分 / 最高分</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-indigo-300">
               {stats.avgBand} <span className="text-sm font-medium text-slate-400">/ {stats.bestBand}</span>
             </div>
-          </SpotlightCard>
-        </RevealOnScroll>
-        <RevealOnScroll delayMs={120}>
-          <SpotlightCard tilt glowColor="rgba(71, 85, 105, 0.12)" className="relative overflow-hidden p-4">
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-slate-600 to-slate-400" />
-            <div className="text-xs font-medium text-slate-500">累计实战写作字数</div>
-            <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
+          </div>
+          <div className="obsidian-card p-4">
+            <div className="text-xs font-medium text-slate-400">累计实战写作字数</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-amber-300">
               <AnimatedNumber value={stats.totalWords} />{' '}
               <span className="text-sm font-medium text-slate-400">词</span>
             </div>
-          </SpotlightCard>
-        </RevealOnScroll>
-        <RevealOnScroll delayMs={180}>
-          <SpotlightCard tilt glowColor="rgba(13, 148, 136, 0.15)" className="relative overflow-hidden p-4">
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#0D9488] to-[#14B8A6]" />
-            <div className="text-xs font-medium text-slate-500">完全掌握 (3星) 词搭</div>
-            <div className="mt-1.5 text-2xl font-extrabold text-[#0D9488]">
+          </div>
+          <div className="obsidian-card p-4">
+            <div className="text-xs font-medium text-slate-400">完全掌握 (3星) 词搭</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-teal-300">
               <AnimatedNumber value={stats.masteredCount} />{' '}
               <span className="text-sm font-medium text-slate-400">项</span>
             </div>
-          </SpotlightCard>
-        </RevealOnScroll>
+          </div>
+        </div>
       </div>
 
-      {/* Band Trend Chart + 28-Day Heatmap & Topic Progress */}
+      {/* Asymmetric Chart Row (7:5 Split) */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <RevealOnScroll className="lg:col-span-6">
-          <div className="card-surface h-full p-5 space-y-3">
+        <RevealOnScroll className="lg:col-span-7">
+          <SpotlightCard className="h-full p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                 <TrendingUp className="h-4 w-4 text-[#5B4FE9]" />
@@ -282,12 +284,12 @@ export function HistoryPage() {
                 提交第一篇 AI 批改作文后，这里会自动绘制您的得分成长曲线
               </div>
             ) : (
-              <svg viewBox="0 0 460 190" className="w-full h-auto rounded-xl border border-slate-100 bg-[#FCFBF9]">
+              <svg viewBox="0 0 490 190" className="w-full h-auto rounded-xl border border-slate-100 bg-[#FCFBF9]">
                 {[4, 5, 6, 7, 8, 9].map((b) => {
                   const y = 160 - ((b - 4) / 5) * 135;
                   return (
                     <g key={b}>
-                      <line x1="36" y1={y} x2="440" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
+                      <line x1="36" y1={y} x2="414" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
                       <text x="28" y={y + 3.5} textAnchor="end" fontSize="9.5" fill="#64748B">
                         {b}
                       </text>
@@ -299,9 +301,9 @@ export function HistoryPage() {
                   const ty = 160 - ((targetBand - 4) / 5) * 135;
                   return (
                     <g>
-                      <line x1="36" y1={ty} x2="440" y2={ty} stroke="#0D9488" strokeDasharray="5 4" strokeWidth="1.5" />
-                      <rect x="42" y={ty - 14} width="60" height="14" rx="4" fill="#FCFBF9" fillOpacity="0.92" />
-                      <text x="46" y={ty - 4} textAnchor="start" fontSize="9" fontWeight="700" fill="#0D9488">
+                      <line x1="36" y1={ty} x2="414" y2={ty} stroke="#0D9488" strokeDasharray="5 4" strokeWidth="1.5" />
+                      <rect x="418" y={ty - 8} width="64" height="16" rx="5" fill="#0D9488" fillOpacity="0.12" />
+                      <text x="450" y={ty + 3} textAnchor="middle" fontSize="9" fontWeight="700" fill="#0D9488">
                         Target {targetBand}
                       </text>
                     </g>
@@ -311,7 +313,7 @@ export function HistoryPage() {
                 {(() => {
                   const recent = stats.scored.slice(-10);
                   const xAt = (i: number) =>
-                    recent.length === 1 ? 238 : 48 + (i / (recent.length - 1)) * 380;
+                    recent.length === 1 ? 225 : 48 + (i / (recent.length - 1)) * 348;
                   const yAt = (band: number) => 160 - ((Math.max(4, Math.min(9, band)) - 4) / 5) * 135;
                   const pts = recent.map((s, i) => `${xAt(i)},${yAt(s.bandScore)}`).join(' ');
                   const areaPts =
@@ -342,18 +344,24 @@ export function HistoryPage() {
                 })()}
               </svg>
             )}
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
 
-        <RevealOnScroll delayMs={100} className="lg:col-span-6">
-          <div className="card-surface h-full p-5 space-y-4">
+        <RevealOnScroll delayMs={100} className="lg:col-span-5">
+          <SpotlightCard className="h-full p-5 space-y-4">
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                   <Calendar className="h-4 w-4 text-[#0D9488]" />
                   近 28 天写作打卡热力格
                 </h2>
-                <span className="text-[11px] text-slate-400">每天写 1 篇即点亮</span>
+                <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                  <span>少</span>
+                  <span className="h-2.5 w-2.5 rounded-sm bg-slate-100" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#0D9488]/45" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#0D9488]" />
+                  <span>多</span>
+                </div>
               </div>
               <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-[repeat(14,minmax(0,1fr))]">
                 {heatmapDays.map((d) => (
@@ -391,7 +399,7 @@ export function HistoryPage() {
                 })}
               </div>
             </div>
-          </div>
+          </SpotlightCard>
         </RevealOnScroll>
       </div>
 

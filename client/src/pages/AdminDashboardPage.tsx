@@ -290,37 +290,40 @@ export function AdminDashboardPage() {
   const memPct = Math.min(100, Math.round(((health?.rssMb || 0) / 512) * 100));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
-      {/* Header Banner */}
-      <div className="card-surface p-5 sm:p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 space-y-6">
+      {/* Dark Obsidian Command Telemetry Banner */}
+      <div className="obsidian-stage p-5 sm:p-6">
+        <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-45" />
+        <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl animate-aurora-a" />
+
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md">
               <Shield className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-extrabold text-white sm:text-xl">
                   站长专属后台监测与运营中心
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0D9488]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#0D9488]" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-teal-400/30 bg-teal-400/15 px-2.5 py-0.5 text-[11px] font-bold text-teal-300">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-teal-300" />
                   系统在线 · 0 Token 监测
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-300">
                 实时追踪内存水位、数据库延迟、AI 成本毛利率、全站用户及卡密批处理（仅站长可见）。
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-slate-200">
               <input
                 type="checkbox"
                 checked={autoRefresh}
                 onChange={(e) => setAutoRefresh(e.target.checked)}
-                className="rounded border-slate-300 text-[#0D9488]"
+                className="rounded border-white/30 text-teal-400"
               />
               30s 自动刷新
             </label>
@@ -328,7 +331,7 @@ export function AdminDashboardPage() {
               type="button"
               disabled={refreshing}
               onClick={() => loadAll(false)}
-              className="btn-navy py-1.5 text-xs"
+              className="btn-teal py-1.5 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               {refreshing ? '刷新中...' : '刷新监测'}
@@ -338,63 +341,63 @@ export function AdminDashboardPage() {
 
         {/* Live Telemetry Strip */}
         {health && (
-          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3 lg:grid-cols-6 text-xs">
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="flex items-center gap-1 text-slate-500">
-                <Activity className="h-3.5 w-3.5 text-[#0D9488]" />
+          <div className="relative mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3 lg:grid-cols-6 text-xs">
+            <div className="obsidian-card p-3">
+              <div className="flex items-center gap-1 text-slate-400">
+                <Activity className="h-3.5 w-3.5 text-teal-300" />
                 运行时长
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">
+              <div className="mt-1 font-mono text-sm font-bold text-white">
                 {formatUptime(health.uptimeSec)}
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="obsidian-card p-3">
+              <div className="flex items-center justify-between text-slate-400">
                 <span className="inline-flex items-center gap-1">
-                  <Cpu className="h-3.5 w-3.5 text-[#1E3A5F]" />
+                  <Cpu className="h-3.5 w-3.5 text-indigo-300" />
                   内存水位
                 </span>
                 <span className="font-mono text-[10px]">{memPct}%</span>
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">
+              <div className="mt-1 font-mono text-sm font-bold text-white">
                 {health.rssMb} / 512 MB
               </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                 <div
-                  className={`h-full rounded-full ${memPct > 85 ? 'bg-rose-500' : 'bg-[#0D9488]'}`}
+                  className={`h-full rounded-full ${memPct > 85 ? 'bg-rose-400' : 'bg-teal-300'}`}
                   style={{ width: `${memPct}%` }}
                 />
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="flex items-center gap-1 text-slate-500">
-                <Database className="h-3.5 w-3.5 text-[#5B4FE9]" />
+            <div className="obsidian-card p-3">
+              <div className="flex items-center gap-1 text-slate-400">
+                <Database className="h-3.5 w-3.5 text-indigo-300" />
                 DB 查询延迟
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">
+              <div className="mt-1 font-mono text-sm font-bold text-white">
                 {health.dbLatencyMs} ms
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="text-slate-500">AI 并发槽位</div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">
+            <div className="obsidian-card p-3">
+              <div className="text-slate-400">AI 并发槽位</div>
+              <div className="mt-1 font-mono text-sm font-bold text-white">
                 {health.activeAiConcurrent} / {health.maxGlobalConcurrent}
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="text-slate-500">官方 AI 状态</div>
-              <div className={`mt-1 truncate font-bold ${health.aiConfigured ? 'text-[#0D9488]' : 'text-rose-600'}`}>
+            <div className="obsidian-card p-3">
+              <div className="text-slate-400">官方 AI 状态</div>
+              <div className={`mt-1 truncate font-bold ${health.aiConfigured ? 'text-teal-300' : 'text-rose-300'}`}>
                 {health.aiConfigured ? `✓ ${health.aiModel}` : '未配置密钥'}
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F6F4EF] p-3">
-              <div className="text-slate-500">发信通道</div>
-              <div className={`mt-1 truncate font-bold ${health.mailConfigured ? 'text-[#0D9488]' : 'text-amber-600'}`}>
+            <div className="obsidian-card p-3">
+              <div className="text-slate-400">发信通道</div>
+              <div className={`mt-1 truncate font-bold ${health.mailConfigured ? 'text-teal-300' : 'text-amber-300'}`}>
                 {health.mailChannel}
               </div>
             </div>
@@ -402,7 +405,7 @@ export function AdminDashboardPage() {
         )}
 
         {/* Sub-navigation Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 text-xs font-semibold">
+        <div className="relative mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4 text-xs font-semibold">
           {[
             { id: 'monitor', label: '实时监测与毛利', icon: Activity },
             { id: 'users', label: `用户精细管控 (${overview?.stats?.totalUsers || 0})`, icon: Users },
@@ -418,8 +421,8 @@ export function AdminDashboardPage() {
                 onClick={() => setTab(item.id as AdminTab)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 transition-all ${
                   active
-                    ? 'bg-[#1E3A5F] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                    ? 'bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] text-white shadow-sm'
+                    : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
