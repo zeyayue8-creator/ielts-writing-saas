@@ -15,7 +15,12 @@ import {
   Copy,
   FileCheck2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  Eye,
+  EyeOff,
+  Plus
 } from 'lucide-react';
 import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
@@ -73,6 +78,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   const [gradeRes, setGradeRes] = useState<any>(null);
   const [showKeyData, setShowKeyData] = useState<boolean>(false);
   const [compareMode, setCompareMode] = useState<boolean>(false);
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [showPromptZh, setShowPromptZh] = useState<boolean>(true);
   const [draftUndoStack, setDraftUndoStack] = useState<string[]>([]);
 
   const filteredLevels = useMemo(
@@ -147,6 +154,24 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
     const baseIdx = activeFilteredIdx >= 0 ? activeFilteredIdx : 0;
     const nextIdx = (baseIdx + delta + filteredLevels.length) % filteredLevels.length;
     setActiveLevelId(filteredLevels[nextIdx].id);
+  };
+
+  const handleInsertCollocation = (phrase: string) => {
+    setDraftUndoStack((prev) => [...prev.slice(-14), draft]);
+    setDraft((prev) => {
+      if (!prev) return phrase;
+      const needsSpace = !/[\s\n]$/.test(prev);
+      return `${prev}${needsSpace ? ' ' : ''}${phrase}`;
+    });
+    showToast(`已插入搭配「${phrase}」（0 Token，可随时撤回）`);
+  };
+
+  const handleUndoDraft = () => {
+    if (draftUndoStack.length === 0) return;
+    const prevDraft = draftUndoStack[draftUndoStack.length - 1];
+    setDraftUndoStack((prev) => prev.slice(0, -1));
+    setDraft(prevDraft);
+    showToast('已撤回上一步草稿修改');
   };
 
   const handleSaveDraftOnly = async () => {
@@ -604,46 +629,60 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
       {/* Main Split Grid */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left: Level Prompt & Reference */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="card-surface p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-bold text-white">
-                  {activeLevel.topic}
-                </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                  {activeLevel.source}
-                </span>
+        {!focusMode && (
+          <div className="space-y-4 lg:col-span-5">
+            <div className="card-surface overflow-hidden p-5">
+              {/* Editorial Obsidian Ribbon */}
+              <div className="-mx-5 -mt-5 mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-gradient-to-r from-[#0B1221] via-[#15243E] to-[#1E3A5F] px-5 py-2.5 text-white">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-bold tracking-wide text-teal-200">
+                    {activeLevel.topic}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-300">
+                    CAMBRIDGE IELTS · {activeLevel.source}
+                  </span>
+                </div>
+                {progress.completedLevels[activeLevel.id] && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-teal-400/20 px-2.5 py-0.5 text-[11px] font-bold text-teal-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    已通关{' '}
+                    {progress.completedLevels[activeLevel.id].band
+                      ? `Band ${progress.completedLevels[activeLevel.id].band}`
+                      : '本地打卡'}
+                  </span>
+                )}
               </div>
-              {progress.completedLevels[activeLevel.id] && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0D9488]">
-                  <CheckCircle2 className="h-4 w-4" />
-                  已通关{' '}
-                  {progress.completedLevels[activeLevel.id].band
-                    ? `Band ${progress.completedLevels[activeLevel.id].band}`
-                    : '本地打卡'}
-                </span>
-              )}
-            </div>
 
-            <h2 className="mt-3 text-base font-extrabold tracking-tight text-slate-900">{activeLevel.title}</h2>
-            <div className="mt-1 text-xs text-slate-500">
-              题型：{activeLevel.type} · 建议字数 {activeLevel.wordTarget}+ 词 · 限时 {activeLevel.timeLimitMin} 分钟
-            </div>
-
-            <div className="card-paper mt-4 border-l-[3px] border-l-[#1E3A5F] p-4">
-              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                OFFICIAL QUESTION PROMPT · {activeLevel.source}
+              <h2 className="text-base font-extrabold tracking-tight text-slate-900">{activeLevel.title}</h2>
+              <div className="mt-1 text-xs text-slate-500">
+                题型：{activeLevel.type} · 建议字数 {activeLevel.wordTarget}+ 词 · 限时 {activeLevel.timeLimitMin} 分钟
               </div>
-              <div className="font-editorial text-[14.5px] leading-relaxed text-slate-900">
-                {activeLevel.prompt}
-              </div>
-            </div>
 
-            <div className="mt-3 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
-              <strong className="text-slate-800">中文审题解析：</strong>
-              {activeLevel.promptZh}
-            </div>
+              <div className="card-paper mt-4 border-l-[3px] border-l-[#1E3A5F] p-4">
+                <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  OFFICIAL QUESTION PROMPT · {activeLevel.source}
+                </div>
+                <div className="font-editorial text-[14.5px] leading-relaxed text-slate-900">
+                  {activeLevel.prompt}
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPromptZh((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 transition hover:text-[#1E3A5F]"
+                >
+                  {showPromptZh ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {showPromptZh ? '隐藏中文审题解析（模拟纯英考场）' : '显示中文审题解析'}
+                </button>
+                {showPromptZh && (
+                  <div className="mt-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+                    <strong className="text-slate-800">中文审题解析：</strong>
+                    {activeLevel.promptZh}
+                  </div>
+                )}
+              </div>
 
             {activeLevel.task === 'Task 1' && <Task1Diagram level={activeLevel} />}
 
@@ -755,10 +794,10 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             </div>
 
             {infoTab === 'logic' && (
-              <ol className="space-y-2 text-xs leading-relaxed text-slate-700">
+              <ol className="relative space-y-2.5 pl-7 text-xs leading-relaxed text-slate-700 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-0.5 before:bg-gradient-to-b before:from-[#1E3A5F]/40 before:via-[#5B4FE9]/35 before:to-[#0D9488]/35">
                 {activeLevel.logicChain.map((step, i) => (
-                  <li key={i} className="flex gap-2 rounded-lg bg-[#F6F4EF] p-2.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A5F] text-[10px] font-bold text-white">
+                  <li key={i} className="relative rounded-xl border border-[#EAE4D8] bg-[#FAF8F3] px-3.5 py-2.5">
+                    <span className="absolute -left-7 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-[#1E3A5F] to-[#5B4FE9] text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
                       {i + 1}
                     </span>
                     <span>{step}</span>
@@ -768,27 +807,34 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             )}
 
             {infoTab === 'colloc' && (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap gap-2">
                   {activeLevel.targetCollocations.map((phrase) => {
                     const hit = matchedCollocs.includes(phrase);
                     return (
-                      <span
+                      <button
                         key={phrase}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                        type="button"
+                        onClick={() => handleInsertCollocation(phrase)}
+                        title="点击一键插入到右侧作文草稿"
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all hover:-translate-y-0.5 hover:shadow-sm ${
                           hit
                             ? 'border-teal-300 bg-teal-50 text-[#0D9488]'
-                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A5F]/40 hover:text-[#1E3A5F]'
                         }`}
                       >
-                        {hit ? '✓ ' : ''}
-                        {phrase}
-                      </span>
+                        {hit ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#0D9488]" />
+                        ) : (
+                          <Plus className="h-3 w-3 text-slate-400" />
+                        )}
+                        <span className="font-editorial">{phrase}</span>
+                      </button>
                     );
                   })}
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  写作时用到上述地道搭配会自动高亮变绿（本地 0 Token 检测）。
+                  点击任意搭配可一键插入作文草稿，写作命中时自动高亮变绿（本地 0 Token）。
                 </p>
               </div>
             )}
@@ -829,7 +875,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                   <input
                     value={modelInstruction}
                     onChange={(e) => setModelInstruction(e.target.value)}
-                    className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs"
+                    className="input-refined w-full text-xs"
                   />
                   <button
                     type="button"
@@ -845,9 +891,29 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             )}
           </div>
         </div>
+        )}
 
         {/* Right: Timed Editor + Diagnostics + AI Grade */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className={`space-y-4 ${focusMode ? 'mx-auto w-full max-w-4xl lg:col-span-12' : 'lg:col-span-7'}`}>
+          {focusMode && (
+            <div className="obsidian-stage px-5 py-3.5 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-bold text-teal-300">
+                    专注写作 · {activeLevel.topic}
+                  </span>
+                  <span className="text-xs font-bold text-white">{activeLevel.title}</span>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  目标 {activeLevel.wordTarget}+ 词 · {activeLevel.source}
+                </span>
+              </div>
+              <p className="mt-1.5 font-editorial text-xs leading-relaxed text-slate-200">
+                {activeLevel.prompt}
+              </p>
+            </div>
+          )}
+
           <div className="card-surface p-5">
             {/* Timer & Word Bar */}
             <div className="mb-3 space-y-2.5 border-b border-slate-100 pb-3">
@@ -889,6 +955,28 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                     词数：{wordCount} / {activeLevel.wordTarget}
                   </span>
                   <span className="text-slate-400">段落：{paraCount}</span>
+                  {draftUndoStack.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleUndoDraft}
+                      className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50/70 px-2.5 py-1 font-semibold text-amber-800 transition hover:bg-amber-100"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" />
+                      撤回
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setFocusMode((f) => !f)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition ${
+                      focusMode
+                        ? 'border-[#5B4FE9] bg-[#5B4FE9] text-white shadow-sm'
+                        : 'border-slate-300/90 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                    {focusMode ? '退出专注' : '专注模式'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setCompareMode((m) => !m)}
@@ -938,7 +1026,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                     onChange={(e) => setDraft(e.target.value)}
                     rows={16}
                     placeholder={`在此输入您的 ${activeLevel.task} 英文作文...`}
-                    className="w-full flex-1 rounded-xl border border-slate-200 bg-[#FCFBF9] p-3.5 font-serif text-[14px] leading-7 text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+                    className="w-full flex-1 rounded-2xl border border-[#E5DFD3] bg-[#FDFBF7] p-4 font-editorial text-[14.5px] leading-7 text-slate-900 shadow-inner transition focus:border-[#1E3A5F] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1E3A5F]/10"
                   />
                 </div>
                 <div className="flex flex-col">
@@ -946,7 +1034,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                     <span>{progress.customModels[activeLevel.id] ? 'AI 定制高分范文 ★' : '剑雅参考范文'}</span>
                     <span>对照结构与衔接词</span>
                   </div>
-                  <div className="h-[468px] overflow-y-auto whitespace-pre-line rounded-xl border border-teal-200 bg-teal-50/35 p-4 font-serif text-[13.5px] leading-7 text-slate-800">
+                  <div className="h-[468px] overflow-y-auto whitespace-pre-line rounded-2xl border border-teal-200 bg-teal-50/35 p-4 font-editorial text-[13.5px] leading-7 text-slate-800">
                     {displayedModel}
                   </div>
                 </div>
@@ -955,33 +1043,48 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                rows={15}
+                rows={focusMode ? 18 : 15}
                 placeholder={`在此输入您的 ${activeLevel.task} 英文作文（支持本地拼写排雷与云端自动保存，打字过程中消耗 0 Token）...`}
-                className="w-full rounded-xl border border-slate-200 bg-[#FCFBF9] p-4 font-serif text-[15px] leading-7 text-slate-900 focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-[#E5DFD3] bg-[#FDFBF7] p-4 sm:p-5 font-editorial text-[15px] leading-8 text-slate-900 shadow-inner transition focus:border-[#1E3A5F] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#1E3A5F]/10"
               />
             )}
 
-            {/* Local 0-Token Diagnostic Alert */}
-            <div className="mt-3 rounded-xl border border-slate-200 bg-[#F6F4EF] p-3 text-xs">
+            {/* Local 0-Token Diagnostic Telemetry Strip */}
+            <div className="card-paper mt-3 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-700">
-                  本地 0-Token 预检：搭配命中 {matchedCollocs.length}/{activeLevel.targetCollocations.length} · 词数
-                  {wordCount >= activeLevel.wordTarget ? '达标' : '偏少'}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 font-semibold text-slate-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#5B4FE9]" />
+                    本地 0-Token 预检 · 搭配命中 {matchedCollocs.length}/{activeLevel.targetCollocations.length}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-lg px-2.5 py-1 font-semibold ${
+                      wordCount >= activeLevel.wordTarget
+                        ? 'bg-teal-50 text-[#0D9488]'
+                        : 'bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    {wordCount >= activeLevel.wordTarget
+                      ? '词数达标 ✓'
+                      : `还差 ${activeLevel.wordTarget - wordCount} 词`}
+                  </span>
+                </div>
                 {typoHits.length === 0 ? (
-                  <span className="text-[#0D9488] font-semibold">未发现黑名单拼写低级错 ✓</span>
+                  <span className="inline-flex items-center rounded-lg bg-teal-50 px-2.5 py-1 font-semibold text-[#0D9488]">
+                    0 拼写陷阱 ✓
+                  </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 font-bold text-rose-600">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 font-bold text-rose-600">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     发现 {typoHits.length} 处高频拼写陷阱
                   </span>
                 )}
               </div>
               {typoHits.length > 0 && (
-                <div className="mt-2 space-y-1 text-rose-700">
+                <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#EAE4D8] pt-2.5 text-rose-700">
                   {typoHits.map((t) => (
-                    <div key={t.correct}>
-                      建议修正为 <strong>{t.correct}</strong>（{t.note}）
+                    <div key={t.correct} className="rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1 text-[11px]">
+                      建议修正为 <strong className="font-editorial">{t.correct}</strong>（{t.note}）
                     </div>
                   ))}
                 </div>

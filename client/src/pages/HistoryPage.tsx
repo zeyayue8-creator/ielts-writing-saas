@@ -405,28 +405,36 @@ export function HistoryPage() {
 
       {/* AI Mistake Summary */}
       {summaryRes && (
-        <div className="card-surface border-indigo-200 bg-indigo-50/40 p-5 space-y-3 text-xs">
-          <h2 className="text-sm font-extrabold text-[#5B4FE9]">考前 7 天个性化错题抢分清单</h2>
+        <div className="card-surface overflow-hidden border-indigo-200/90 p-5 text-xs">
+          <div className="-mx-5 -mt-5 mb-4 flex flex-wrap items-center justify-between gap-2 bg-[#0B1221] px-5 py-3 text-white">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-teal-400" />
+              <h2 className="text-sm font-extrabold tracking-tight">考前 7 天个性化错题抢分清单</h2>
+            </div>
+            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-teal-300">
+              AI 诊断聚合 · 冲刺必看
+            </span>
+          </div>
           <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-xl bg-white p-3.5">
-              <div className="mb-1.5 font-bold text-slate-900">高频共性薄弱点</div>
-              <ul className="list-disc space-y-1 pl-4 text-slate-700">
+            <div className="rounded-xl border border-rose-200/80 border-t-4 border-t-rose-500 bg-white p-4 shadow-sm">
+              <div className="mb-2 font-bold text-slate-900">高频共性薄弱点</div>
+              <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-slate-700">
                 {(summaryRes.topWeaknessesZh || []).map((w: string, i: number) => (
                   <li key={i}>{w}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl bg-white p-3.5">
-              <div className="mb-1.5 font-bold text-slate-900">针对性提分训练</div>
-              <ul className="list-disc space-y-1 pl-4 text-slate-700">
+            <div className="rounded-xl border border-indigo-200/80 border-t-4 border-t-[#5B4FE9] bg-white p-4 shadow-sm">
+              <div className="mb-2 font-bold text-slate-900">针对性提分训练</div>
+              <ul className="list-disc space-y-1.5 pl-4 leading-relaxed text-slate-700">
                 {(summaryRes.drillPlanZh || []).map((d: string, i: number) => (
                   <li key={i}>{d}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl bg-white p-3.5">
-              <div className="mb-1.5 font-bold text-slate-900">考场交卷前必查语法</div>
-              <ul className="list-disc space-y-1 pl-4 font-serif text-slate-700">
+            <div className="rounded-xl border border-teal-200/80 border-t-4 border-t-[#0D9488] bg-white p-4 shadow-sm">
+              <div className="mb-2 font-bold text-slate-900">考场交卷前必查语法</div>
+              <ul className="list-disc space-y-1.5 pl-4 font-editorial leading-relaxed text-slate-700">
                 {(summaryRes.checklistEn || []).map((c: string, i: number) => (
                   <li key={i}>{c}</li>
                 ))}
@@ -438,7 +446,7 @@ export function HistoryPage() {
 
       {/* Submission Cards with Optional Side-by-Side Model Essay Comparison */}
       {submissions.length === 0 ? (
-        <div className="card-surface p-10 text-center text-sm text-slate-400">
+        <div className="card-paper p-10 text-center text-sm text-slate-400">
           暂无提交记录，去「大作文」或「小作文」写完第一篇即可在此查看与导出！
         </div>
       ) : (
@@ -464,33 +472,41 @@ export function HistoryPage() {
 
             return (
               <RevealOnScroll key={s.id}>
-                <div className="card-surface p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="card-surface p-5 transition-all hover:shadow-md">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-bold text-white">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-[#1E3A5F] px-2 py-0.5 text-[11px] font-bold text-white">
                           {s.task}
                         </span>
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                        <span className="rounded-md border border-slate-200/80 bg-[#FAF8F3] px-2 py-0.5 text-[11px] font-medium text-slate-600">
                           {s.topic}
                         </span>
                         <span className="text-xs text-slate-400">
                           {new Date(s.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <h3 className="mt-1.5 text-base font-bold text-slate-900">{s.title}</h3>
+                      <h3 className="mt-2 text-base font-extrabold tracking-tight text-slate-900">{s.title}</h3>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-lg bg-[#0D9488]/10 px-2.5 py-1 text-xs font-bold text-[#0D9488]">
-                        {s.bandScore > 0 ? `Band ${s.bandScore}` : '本地打卡'} · {s.wordCount} 词
-                      </span>
+                      {s.bandScore > 0 ? (
+                        <span className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0B1221] to-[#1E3A5F] px-3 py-1.5 text-xs font-extrabold text-white shadow-sm">
+                          <span className="text-teal-300">Band {s.bandScore}</span>
+                          <span className="h-3 w-px bg-white/20" />
+                          <span className="font-semibold text-slate-200">{s.wordCount} 词</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488]/10 px-3 py-1.5 text-xs font-bold text-[#0D9488]">
+                          本地打卡 · {s.wordCount} 词
+                        </span>
+                      )}
                       {hasDetailedReport && (
                         <button
                           type="button"
                           onClick={() => setExpandedReportId(isExpanded ? null : s.id)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                          className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                             isExpanded
-                              ? 'border-[#5B4FE9] bg-[#5B4FE9] text-white'
+                              ? 'border-[#5B4FE9] bg-[#5B4FE9] text-white shadow-sm'
                               : 'border-indigo-200 bg-indigo-50/70 text-[#5B4FE9] hover:bg-indigo-100'
                           }`}
                         >
@@ -502,10 +518,10 @@ export function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => setCompareSubId(isComparing ? null : s.id)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                          className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                             isComparing
-                              ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                              ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <Columns2 className="h-3.5 w-3.5" />
@@ -515,7 +531,7 @@ export function HistoryPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteSubmission(s.id)}
-                        className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                         title="删除记录"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -524,42 +540,50 @@ export function HistoryPage() {
                   </div>
 
                   {s.aiFeedback?.summaryZh && (
-                    <div className="mt-3 rounded-lg bg-indigo-50/60 p-3 text-xs leading-relaxed text-indigo-950">
-                      <strong>AI 总评：</strong>
+                    <div className="mt-3.5 rounded-xl border-l-[3px] border-l-[#5B4FE9] bg-indigo-50/50 p-3.5 text-xs leading-relaxed text-indigo-950">
+                      <strong className="text-[#5B4FE9]">AI 总评：</strong>
                       {s.aiFeedback.summaryZh}
                     </div>
                   )}
 
                   {isExpanded && hasDetailedReport && (
-                    <div className="mt-3 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/35 p-4 text-xs">
+                    <div className="mt-3.5 space-y-3.5 rounded-2xl border border-indigo-200/80 bg-indigo-50/30 p-4 text-xs">
                       {s.aiFeedback?.criteriaFeedbackZh && (
-                        <div className="grid gap-2 md:grid-cols-2">
+                        <div className="grid gap-2.5 md:grid-cols-2">
                           {Object.entries(s.aiFeedback.criteriaFeedbackZh).map(([k, val]) => (
-                            <div key={k} className="rounded-lg bg-white p-2.5">
-                              <div className="font-bold text-[#1E3A5F]">{k} 维度点评</div>
-                              <p className="mt-0.5 leading-relaxed text-slate-600">{String(val)}</p>
+                            <div key={k} className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm">
+                              <div className="font-extrabold text-[#1E3A5F]">{k} 维度点评</div>
+                              <p className="mt-1 leading-relaxed text-slate-600">{String(val)}</p>
                             </div>
                           ))}
                         </div>
                       )}
                       {Array.isArray(s.aiFeedback?.grammarFixes) && s.aiFeedback.grammarFixes.length > 0 && (
-                        <div className="space-y-2">
-                          <div className="font-bold text-slate-900">
+                        <div className="space-y-2.5">
+                          <div className="font-extrabold text-slate-900">
                             逐句精改记录（共 {s.aiFeedback.grammarFixes.length} 句）
                           </div>
                           {s.aiFeedback.grammarFixes.map((g: any, idx: number) => (
-                            <div key={idx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1">
-                              <div className="font-serif text-rose-700">原句：{g.original}</div>
-                              <div className="font-serif font-semibold text-[#0D9488]">升格：{g.fixed}</div>
-                              {g.reasonZh && <div className="text-slate-600">{g.reasonZh}</div>}
+                            <div key={idx} className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm space-y-1.5">
+                              <div className="border-l-2 border-l-rose-400 pl-2.5 font-editorial text-rose-700">
+                                原句：{g.original}
+                              </div>
+                              <div className="border-l-2 border-l-[#0D9488] pl-2.5 font-editorial font-semibold text-[#0D9488]">
+                                升格：{g.fixed}
+                              </div>
+                              {g.reasonZh && (
+                                <div className="rounded-lg bg-[#FAF8F3] px-2.5 py-1.5 text-slate-600 leading-relaxed">
+                                  {g.reasonZh}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
                       )}
                       {(s.aiFeedback?.upgradedFullEssay || s.aiFeedback?.customModelEssay) && (
-                        <div className="rounded-xl border border-teal-200 bg-white p-3.5">
-                          <div className="mb-1.5 font-bold text-[#0D9488]">定制地道全文</div>
-                          <p className="whitespace-pre-line font-serif text-[13px] leading-relaxed text-slate-800">
+                        <div className="card-paper border-l-[3px] border-l-[#0D9488] p-4">
+                          <div className="mb-1.5 font-extrabold text-[#0D9488]">定制地道全文</div>
+                          <p className="whitespace-pre-line font-editorial text-[13.5px] leading-7 text-slate-800">
                             {s.aiFeedback.upgradedFullEssay || s.aiFeedback.customModelEssay}
                           </p>
                         </div>
@@ -568,24 +592,26 @@ export function HistoryPage() {
                   )}
 
                   {isComparing ? (
-                    <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <div className="rounded-xl border border-slate-200 bg-[#FCFBF9] p-3.5">
+                    <div className="mt-3.5 grid gap-3 md:grid-cols-2">
+                      <div className="card-paper p-4">
                         <div className="mb-1.5 text-[11px] font-bold text-[#1E3A5F]">我的提交正文</div>
-                        <p className="whitespace-pre-line font-serif text-xs leading-relaxed text-slate-800">
+                        <p className="whitespace-pre-line font-editorial text-[13px] leading-relaxed text-slate-800">
                           {s.essay}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-teal-200 bg-teal-50/35 p-3.5">
+                      <div className="rounded-xl border border-teal-200 bg-teal-50/35 p-4">
                         <div className="mb-1.5 text-[11px] font-bold text-[#0D9488]">高分参考 / 定制范文</div>
-                        <p className="whitespace-pre-line font-serif text-xs leading-relaxed text-slate-800">
+                        <p className="whitespace-pre-line font-editorial text-[13px] leading-relaxed text-slate-800">
                           {modelText}
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-3 whitespace-pre-line font-serif text-xs leading-relaxed text-slate-700">
-                      {s.essay}
-                    </p>
+                    <div className="card-paper mt-3.5 p-4">
+                      <p className="whitespace-pre-line font-editorial text-[13.5px] leading-7 text-slate-800">
+                        {s.essay}
+                      </p>
+                    </div>
                   )}
                 </div>
               </RevealOnScroll>

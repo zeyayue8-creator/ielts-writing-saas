@@ -377,18 +377,24 @@ export function MemoryPage() {
 
         return (
           <div className="mx-auto max-w-lg animate-page-enter">
-            <div className={`card-surface p-6 sm:p-8 ${quizShake ? 'animate-shake-x border-rose-300' : ''}`}>
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-[#1E3A5F]">
-                  拼写默写第 {(quizIdx % flashPool.length) + 1} / {flashPool.length} 题
-                </span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-700">
-                  连对 {quizStreak} 题 🔥
-                </span>
-              </div>
+            <div className="mb-3 flex items-center justify-between text-xs font-semibold text-slate-600">
+              <span>拼写默写第 {(quizIdx % flashPool.length) + 1} / {flashPool.length} 题</span>
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-bold text-amber-700 ring-1 ring-amber-200/80">
+                连对 {quizStreak} 题 🔥
+              </span>
+            </div>
+            <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#5B4FE9] to-[#0D9488] transition-all duration-300"
+                style={{
+                  width: `${Math.round((((quizIdx % flashPool.length) + 1) / flashPool.length) * 100)}%`
+                }}
+              />
+            </div>
 
-              <div className="mt-5 rounded-xl bg-[#F6F4EF] p-4 text-center">
-                <div className="text-[11px] font-medium text-slate-500">
+            <div className={`card-surface p-6 sm:p-8 ${quizShake ? 'animate-shake-x border-rose-300' : ''}`}>
+              <div className="card-paper border-l-[3px] border-l-[#5B4FE9] p-5 text-center">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {tab === 'vocab' ? qCard.topic || '核心词汇' : qCard.category}
                 </div>
                 <div className="mt-1.5 text-lg font-extrabold text-slate-900">{promptZh}</div>
@@ -403,7 +409,7 @@ export function MemoryPage() {
                   onChange={(e) => setQuizInput(e.target.value)}
                   placeholder="根据中文释义默写完整英文单词或搭配..."
                   autoFocus
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 font-serif text-base focus:border-[#1E3A5F] focus:outline-none"
+                  className="input-refined w-full py-3 font-editorial text-base"
                 />
 
                 {quizFeedback && (
@@ -540,26 +546,26 @@ export function MemoryPage() {
       {/* Collocations List */}
       {!flashcardMode && !quizMode && tab === 'colloc' && (
         <div className="space-y-4">
-          <form onSubmit={handleAddColloc} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
+          <form onSubmit={handleAddColloc} className="card-paper grid gap-2.5 p-4 sm:grid-cols-4">
             <input
               value={newPhrase}
               onChange={(e) => setNewPhrase(e.target.value)}
               placeholder="新增英文搭配（如 curb emissions）"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
               required
             />
             <input
               value={newZh}
               onChange={(e) => setNewZh(e.target.value)}
               placeholder="中文释义（如 控制排放）"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
               required
             />
             <input
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
               placeholder="所属话题"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
             />
             <button type="submit" className="btn-navy text-xs">
               <Plus className="h-3.5 w-3.5" />
@@ -603,51 +609,70 @@ export function MemoryPage() {
           )}
 
           <div className="grid gap-3 md:grid-cols-2">
-            {filteredCollocs.map((c) => (
-              <div key={c.id} className="card-surface flex flex-col justify-between p-4">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-serif text-base font-bold text-[#1E3A5F]">{c.phrase}</span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
-                      {c.category}
-                    </span>
+            {filteredCollocs.map((c) => {
+              const stripe =
+                c.mastery >= 3
+                  ? 'border-l-4 border-l-[#0D9488]'
+                  : c.mastery === 2
+                  ? 'border-l-4 border-l-[#5B4FE9]'
+                  : c.mastery === 1
+                  ? 'border-l-4 border-l-amber-400'
+                  : 'border-l-4 border-l-slate-300';
+              const statusText =
+                c.mastery >= 3 ? '已掌握' : c.mastery === 2 ? '熟悉' : c.mastery === 1 ? '初学' : '待背';
+              return (
+                <div
+                  key={c.id}
+                  className={`card-surface ${stripe} flex flex-col justify-between p-4 transition-all hover:-translate-y-0.5 hover:shadow-md`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-editorial text-[17px] font-bold tracking-tight text-[#0F172A]">
+                        {c.phrase}
+                      </span>
+                      <span className="shrink-0 rounded-md border border-slate-200/80 bg-[#FAF8F3] px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                        {c.category}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-sm text-slate-700">{c.zh}</div>
+                    {c.avoid && (
+                      <div className="mt-1.5 inline-block rounded-md bg-rose-50 px-2 py-0.5 text-[11px] text-rose-600">
+                        避坑中式表达：{c.avoid}
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-1 text-sm text-slate-700">{c.zh}</div>
-                  {c.avoid && (
-                    <div className="mt-1 text-xs text-rose-600">避免中式表达：{c.avoid}</div>
-                  )}
-                </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => cycleMastery('colloc', c.id)}
-                    className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
-                    title="点击切换熟练度"
-                  >
-                    <span>熟练度：</span>
-                    {[1, 2, 3].map((dot) => (
-                      <span
-                        key={dot}
-                        className={`h-2.5 w-2.5 rounded-full ${
-                          c.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
-                        }`}
-                      />
-                    ))}
-                  </button>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => cycleMastery('colloc', c.id)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+                      title="点击切换熟练度"
+                    >
+                      <span>{statusText}</span>
+                      {[1, 2, 3].map((dot) => (
+                        <span
+                          key={dot}
+                          className={`h-2 w-2 rounded-full ${
+                            c.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
+                          }`}
+                        />
+                      ))}
+                    </button>
 
-                  <button
-                    type="button"
-                    disabled={busyAi}
-                    onClick={() => handleAiCollocSentence(c.phrase, c.zh, c.category)}
-                    className="inline-flex items-center gap-1 rounded-md bg-[#5B4FE9]/10 px-2.5 py-1 font-semibold text-[#5B4FE9] hover:bg-[#5B4FE9]/20"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    AI 造句 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.collocFen ?? 20)}积分)
-                  </button>
+                    <button
+                      type="button"
+                      disabled={busyAi}
+                      onClick={() => handleAiCollocSentence(c.phrase, c.zh, c.category)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#5B4FE9]/10 px-2.5 py-1 font-semibold text-[#5B4FE9] transition hover:bg-[#5B4FE9]/20"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      AI 造句 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.collocFen ?? 20)}积分)
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -655,26 +680,26 @@ export function MemoryPage() {
       {/* Vocab Book */}
       {!flashcardMode && !quizMode && tab === 'vocab' && (
         <div className="space-y-4">
-          <form onSubmit={handleAddVocab} className="card-surface grid gap-2 p-4 sm:grid-cols-4">
+          <form onSubmit={handleAddVocab} className="card-paper grid gap-2.5 p-4 sm:grid-cols-4">
             <input
               value={newWord}
               onChange={(e) => setNewWord(e.target.value)}
               placeholder="英文单词（如 exacerbate）"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
               required
             />
             <input
               value={newMeaning}
               onChange={(e) => setNewMeaning(e.target.value)}
               placeholder="中文释义（如 使恶化）"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
               required
             />
             <input
               value={newWordExample}
               onChange={(e) => setNewWordExample(e.target.value)}
               placeholder="例句（可选）"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="input-refined text-xs"
             />
             <button type="submit" className="btn-navy text-xs">
               <Plus className="h-3.5 w-3.5" />
@@ -683,34 +708,54 @@ export function MemoryPage() {
           </form>
 
           <div className="grid gap-3 md:grid-cols-2">
-            {filteredVocab.map((v) => (
-              <div key={v.id} className="card-surface p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="font-serif text-base font-bold text-slate-900">{v.word}</span>
-                    {v.phonetic && <span className="ml-2 text-xs text-slate-400">{v.phonetic}</span>}
-                    {v.pos && <span className="ml-1 text-xs italic text-slate-500">{v.pos}</span>}
+            {filteredVocab.map((v) => {
+              const stripe =
+                v.mastery >= 3
+                  ? 'border-l-4 border-l-[#0D9488]'
+                  : v.mastery === 2
+                  ? 'border-l-4 border-l-[#5B4FE9]'
+                  : v.mastery === 1
+                  ? 'border-l-4 border-l-amber-400'
+                  : 'border-l-4 border-l-slate-300';
+              const statusText =
+                v.mastery >= 3 ? '已掌握' : v.mastery === 2 ? '熟悉' : v.mastery === 1 ? '初学' : '待背';
+              return (
+                <div
+                  key={v.id}
+                  className={`card-surface ${stripe} p-4 transition-all hover:-translate-y-0.5 hover:shadow-md`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-editorial text-[17px] font-bold text-[#0F172A]">{v.word}</span>
+                      {v.phonetic && <span className="ml-2 text-xs text-slate-400">{v.phonetic}</span>}
+                      {v.pos && <span className="ml-1 text-xs italic text-slate-500">{v.pos}</span>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => cycleMastery('vocab', v.id)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+                      title="点击切换熟练度"
+                    >
+                      <span>{statusText}</span>
+                      {[1, 2, 3].map((dot) => (
+                        <span
+                          key={dot}
+                          className={`h-2 w-2 rounded-full ${
+                            v.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
+                          }`}
+                        />
+                      ))}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => cycleMastery('vocab', v.id)}
-                    className="inline-flex items-center gap-1"
-                    title="点击切换熟练度"
-                  >
-                    {[1, 2, 3].map((dot) => (
-                      <span
-                        key={dot}
-                        className={`h-2.5 w-2.5 rounded-full ${
-                          v.mastery >= dot ? 'bg-[#0D9488]' : 'bg-slate-200'
-                        }`}
-                      />
-                    ))}
-                  </button>
+                  <div className="mt-1 text-sm font-medium text-[#1E3A5F]">{v.meaning}</div>
+                  {v.example && (
+                    <div className="mt-2 rounded-lg bg-[#FAF8F3] px-3 py-2 font-editorial text-xs leading-relaxed text-slate-600">
+                      {v.example}
+                    </div>
+                  )}
                 </div>
-                <div className="mt-1 text-sm font-medium text-[#1E3A5F]">{v.meaning}</div>
-                {v.example && <div className="mt-1.5 font-serif text-xs text-slate-600">{v.example}</div>}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -719,16 +764,19 @@ export function MemoryPage() {
       {tab === 'logic' && (
         <div className="grid gap-4 md:grid-cols-2">
           {progress.logicChains.map((lc) => (
-            <div key={lc.id} className="card-surface p-5">
-              <div className="flex items-center justify-between">
+            <div key={lc.id} className="card-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <h3 className="text-sm font-extrabold text-slate-900">{lc.title}</h3>
-                <span className="rounded bg-[#1E3A5F]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1E3A5F]">
+                <span className="shrink-0 rounded-md bg-[#1E3A5F]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#1E3A5F]">
                   {lc.type}
                 </span>
               </div>
-              <ol className="mt-3 space-y-1.5 text-xs text-slate-700">
+              <ol className="relative mt-3.5 space-y-2 pl-7 text-xs text-slate-700 before:absolute before:bottom-3 before:left-[10px] before:top-3 before:w-0.5 before:bg-gradient-to-b before:from-[#1E3A5F]/40 before:to-[#0D9488]/30">
                 {lc.steps.map((s, i) => (
-                  <li key={i} className="rounded-lg bg-[#F6F4EF] px-3 py-2">
+                  <li key={i} className="relative rounded-xl border border-[#EAE4D8] bg-[#FAF8F3] px-3 py-2 leading-relaxed">
+                    <span className="absolute -left-7 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A5F] text-[10px] font-bold text-white ring-2 ring-white">
+                      {i + 1}
+                    </span>
                     {s}
                   </li>
                 ))}
@@ -742,14 +790,14 @@ export function MemoryPage() {
       {tab === 'examples' && (
         <div className="grid gap-4 md:grid-cols-2">
           {progress.examples.map((ex) => (
-            <div key={ex.id} className="card-surface p-5">
-              <div className="flex items-center justify-between">
+            <div key={ex.id} className="card-paper border-l-[3px] border-l-[#0D9488] p-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-slate-900">{ex.title}</h3>
-                <span className="rounded bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-[#0D9488]">
+                <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0D9488]">
                   {ex.topic}
                 </span>
               </div>
-              <p className="mt-2 font-serif text-xs leading-relaxed text-slate-700">{ex.content}</p>
+              <p className="mt-2.5 font-editorial text-[13.5px] leading-relaxed text-slate-700">{ex.content}</p>
             </div>
           ))}
         </div>
@@ -759,12 +807,16 @@ export function MemoryPage() {
       {tab === 'spelling' && (
         <div className="grid gap-3 md:grid-cols-2">
           {SEED_DATA.spellingBlacklist.map((item) => (
-            <div key={item.correct} className="card-surface p-4 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-serif text-base font-bold text-[#0D9488]">{item.correct}</span>
-                <span className="text-rose-600 line-through">{item.typos.join(' / ')}</span>
+            <div key={item.correct} className="card-surface p-4 text-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 font-editorial text-sm font-bold text-[#0D9488]">
+                  ✓ {item.correct}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-rose-600 line-through">
+                  ✗ {item.typos.join(' / ')}
+                </span>
               </div>
-              <p className="mt-1.5 text-slate-600">{item.note}</p>
+              <p className="mt-2 leading-relaxed text-slate-600">{item.note}</p>
             </div>
           ))}
         </div>

@@ -95,28 +95,37 @@ export function UserAiModal() {
   const prices = settings?.prices;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-md">
-      <div className="animate-modal-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/80 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)]">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-6 py-4 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] text-white shadow-sm">
-              <Sparkles className="h-4 w-4" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
+      <div className="animate-modal-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200/80 bg-white shadow-[0_24px_60px_-15px_rgba(11,18,33,0.45)]">
+        <div className="sticky top-0 z-10 relative overflow-hidden bg-[#0B1221] px-6 py-4 text-white">
+          <div className="obsidian-grid-bg pointer-events-none absolute inset-0 opacity-40" />
+          <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#5B4FE9]/30 blur-2xl" />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#5B4FE9] to-[#0D9488] text-white shadow-sm">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold tracking-tight text-white">AI 接入模式与积分钱包</h2>
+                <p className="text-xs text-slate-300">1 积分 = ¥1.00 人民币 · 闲置状态下 0 Token 消耗</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900">AI 接入模式与积分钱包</h2>
-              <p className="text-xs text-slate-500">1 积分 = ¥1.00 人民币 · 闲置状态下 0 Token 消耗</p>
+            <div className="flex items-center gap-2.5">
+              <span className="hidden rounded-full border border-teal-400/30 bg-teal-400/15 px-3 py-1 text-xs font-bold text-teal-300 sm:inline-flex">
+                {mode === 'byok' ? 'BYOK 自带 Key' : `余额 ${fenToYuan(settings?.creditsFen || 0)} 积分`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="rounded-xl bg-white/10 p-1.5 text-slate-200 transition hover:bg-white/20 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setAiModalOpen(false)}
-            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
-        <div className="flex gap-2 border-b border-slate-100 bg-slate-50/70 px-6 pt-3">
+        <div className="flex gap-4 border-b border-slate-100 bg-[#FAF8F3] px-6 pt-3">
           <button
             type="button"
             onClick={() => setTab('config')}
@@ -131,7 +140,7 @@ export function UserAiModal() {
           <button
             type="button"
             onClick={() => setTab('logs')}
-            className={`flex items-center gap-1 border-b-2 pb-2.5 text-sm font-semibold transition ${
+            className={`flex items-center gap-1.5 border-b-2 pb-2.5 text-sm font-semibold transition ${
               tab === 'logs'
                 ? 'border-[#5B4FE9] text-[#5B4FE9]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -150,20 +159,22 @@ export function UserAiModal() {
                 <button
                   type="button"
                   onClick={() => setMode('byok')}
-                  className={`rounded-xl border-2 p-4 text-left transition ${
+                  className={`rounded-2xl border-2 p-4 text-left transition-all ${
                     mode === 'byok'
-                      ? 'border-[#5B4FE9] bg-[#5B4FE9]/5'
-                      : 'border-slate-200 hover:border-slate-300'
+                      ? 'border-[#5B4FE9] bg-indigo-50/50 shadow-sm ring-2 ring-[#5B4FE9]/15'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                      <KeyRound className="h-4 w-4 text-[#5B4FE9]" />
+                    <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5B4FE9]/10 text-[#5B4FE9]">
+                        <KeyRound className="h-4 w-4" />
+                      </span>
                       选项 1：自带 AI Key
                     </span>
                     {mode === 'byok' && <CheckCircle2 className="h-4 w-4 text-[#5B4FE9]" />}
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     填写您的 Gemini / DeepSeek / OpenAI / 本地 Ollama Key，服务端 AES-256 加密托管。
                     <strong className="text-[#0D9488]"> 0 站内积分消耗。</strong>
                   </p>
@@ -172,20 +183,22 @@ export function UserAiModal() {
                 <button
                   type="button"
                   onClick={() => setMode('site_paid')}
-                  className={`rounded-xl border-2 p-4 text-left transition ${
+                  className={`rounded-2xl border-2 p-4 text-left transition-all ${
                     mode === 'site_paid'
-                      ? 'border-[#5B4FE9] bg-[#5B4FE9]/5'
-                      : 'border-slate-200 hover:border-slate-300'
+                      ? 'border-[#5B4FE9] bg-indigo-50/50 shadow-sm ring-2 ring-[#5B4FE9]/15'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                      <Coins className="h-4 w-4 text-[#5B4FE9]" />
+                    <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D9488]/10 text-[#0D9488]">
+                        <Coins className="h-4 w-4" />
+                      </span>
                       选项 2：网站官方付费接口
                     </span>
                     {mode === 'site_paid' && <CheckCircle2 className="h-4 w-4 text-[#5B4FE9]" />}
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     无需自备 Key，按次使用 1:1 积分（¥1 = 1 积分）。当前余额：
                     <strong className="text-[#5B4FE9]">
                       {' '}
@@ -196,7 +209,7 @@ export function UserAiModal() {
               </div>
 
               {mode === 'byok' ? (
-                <form onSubmit={handleSaveSettings} className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <form onSubmit={handleSaveSettings} className="card-paper space-y-4 p-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-700">模型供应商</label>
@@ -211,7 +224,7 @@ export function UserAiModal() {
                           else if (v === 'siliconflow') setModel('Qwen/Qwen2.5-72B-Instruct');
                           else if (v === 'ollama') setModel('qwen2.5:7b');
                         }}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="input-refined w-full text-sm"
                       >
                         <option value="gemini">Google Gemini</option>
                         <option value="deepseek">DeepSeek (国内直连推荐)</option>
@@ -226,7 +239,7 @@ export function UserAiModal() {
                       <input
                         value={model}
                         onChange={(e) => setModel(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="input-refined w-full text-sm"
                         placeholder="如 deepseek-chat / gemini-3.5-flash-lite"
                         required
                       />
@@ -241,7 +254,7 @@ export function UserAiModal() {
                       <input
                         value={baseUrl}
                         onChange={(e) => setBaseUrl(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="input-refined w-full text-sm"
                         placeholder={provider === 'ollama' ? 'http://127.0.0.1:11434' : 'https://api.example.com/v1'}
                       />
                     </div>
@@ -261,7 +274,7 @@ export function UserAiModal() {
                         type="password"
                         value={apiKeyInput}
                         onChange={(e) => setApiKeyInput(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono"
+                        className="input-refined w-full font-mono text-sm"
                         placeholder={settings?.hasByokKey ? '已加密保存，如需更换请粘贴新 Key' : '输入您的 API Key...'}
                       />
                     </div>
@@ -288,41 +301,40 @@ export function UserAiModal() {
                   )}
 
                   {/* Price Table */}
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <div className="mb-2 flex items-center justify-between">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-800">透明按次计费表（1 积分 = ¥1.00）</span>
-                      <span className="text-[11px] text-[#0D9488]">重复提交命中缓存 0 积分</span>
+                      <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D9488]">
+                        重复提交命中缓存 0 积分
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
-                        <div className="text-slate-500">AI 批改+入库</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.gradeFen ?? 50)} 积分</div>
+                    <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
+                      <div className="col-span-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5 sm:col-span-1">
+                        <div className="font-semibold text-[#5B4FE9]">AI 逐句精改 + 地道全文</div>
+                        <div className="mt-0.5 font-extrabold text-slate-900">{fenToYuan(prices?.gradeFen ?? 50)} 积分</div>
+                        <div className="mt-0.5 text-[10px] text-slate-500">含逐句精改 + 入库 + 全文</div>
                       </div>
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
-                        <div className="text-slate-500">批改+定制范文</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.gradeModelFen ?? 80)} 积分</div>
+                      <div className="rounded-xl border border-slate-100 bg-[#FAF8F3] p-2.5">
+                        <div className="text-slate-500">重写 / 定制高分范文</div>
+                        <div className="mt-0.5 font-bold text-slate-900">{fenToYuan(prices?.modelFen ?? 50)} 积分</div>
                       </div>
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
-                        <div className="text-slate-500">重写/定制范文</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.modelFen ?? 50)} 积分</div>
-                      </div>
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
+                      <div className="rounded-xl border border-slate-100 bg-[#FAF8F3] p-2.5">
                         <div className="text-slate-500">AI 破题思路链</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.brainstormFen ?? 30)} 积分</div>
+                        <div className="mt-0.5 font-bold text-slate-900">{fenToYuan(prices?.brainstormFen ?? 30)} 积分</div>
                       </div>
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
-                        <div className="text-slate-500">错题抢分清单</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.mistakeFen ?? 30)} 积分</div>
+                      <div className="rounded-xl border border-slate-100 bg-[#FAF8F3] p-2.5">
+                        <div className="text-slate-500">考前错题抢分清单</div>
+                        <div className="mt-0.5 font-bold text-slate-900">{fenToYuan(prices?.mistakeFen ?? 30)} 积分</div>
                       </div>
-                      <div className="rounded-lg bg-[#F6F4EF] p-2">
-                        <div className="text-slate-500">搭配语境造句</div>
-                        <div className="font-bold text-slate-900">{fenToYuan(prices?.collocFen ?? 20)} 积分</div>
+                      <div className="rounded-xl border border-slate-100 bg-[#FAF8F3] p-2.5">
+                        <div className="text-slate-500">搭配高分语境造句</div>
+                        <div className="mt-0.5 font-bold text-slate-900">{fenToYuan(prices?.collocFen ?? 20)} 积分</div>
                       </div>
                     </div>
                   </div>
 
                   {/* Redeem Topup Code */}
-                  <form onSubmit={handleRedeem} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <form onSubmit={handleRedeem} className="card-paper p-4">
                     <label className="mb-1.5 block text-xs font-bold text-slate-800">
                       兑换积分充值码（格式如 PAY-XXXX-XXXX）
                     </label>
@@ -330,10 +342,10 @@ export function UserAiModal() {
                       <input
                         value={redeemCode}
                         onChange={(e) => setRedeemCode(e.target.value)}
-                        className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase font-mono"
+                        className="input-refined flex-1 font-mono text-sm uppercase"
                         placeholder="输入充值兑换码..."
                       />
-                      <button type="submit" disabled={redeeming || !redeemCode.trim()} className="btn-ai">
+                      <button type="submit" disabled={redeeming || !redeemCode.trim()} className="btn-ai shrink-0">
                         {redeeming ? '核销中...' : '立即充值'}
                       </button>
                     </div>
@@ -362,17 +374,21 @@ export function UserAiModal() {
                 ) : (
                   <div className="max-h-48 space-y-1.5 overflow-y-auto">
                     {ledgers.map((l) => (
-                      <div key={l.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-xs">
+                      <div key={l.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-white px-3.5 py-2.5 text-xs transition hover:bg-[#FAF8F3]">
                         <div>
                           <div className="font-medium text-slate-800">{l.description}</div>
                           <div className="text-[11px] text-slate-400">{new Date(l.createdAt).toLocaleString()}</div>
                         </div>
                         <div className="text-right font-mono">
-                          <div className={l.amountFen >= 0 ? 'font-bold text-[#0D9488]' : 'font-bold text-rose-600'}>
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 font-bold ${
+                              l.amountFen >= 0 ? 'bg-teal-50 text-[#0D9488]' : 'bg-rose-50 text-rose-600'
+                            }`}
+                          >
                             {l.amountFen >= 0 ? '+' : ''}
                             {fenToYuan(l.amountFen)}
-                          </div>
-                          <div className="text-[11px] text-slate-400">余 {fenToYuan(l.balanceAfterFen)}</div>
+                          </span>
+                          <div className="mt-0.5 text-[11px] text-slate-400">余 {fenToYuan(l.balanceAfterFen)}</div>
                         </div>
                       </div>
                     ))}
@@ -389,7 +405,7 @@ export function UserAiModal() {
                 ) : (
                   <div className="max-h-48 space-y-1.5 overflow-y-auto">
                     {usageLogs.map((u) => (
-                      <div key={u.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-xs">
+                      <div key={u.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-white px-3.5 py-2.5 text-xs transition hover:bg-[#FAF8F3]">
                         <div>
                           <div className="font-medium text-slate-800">
                             {u.action} · <span className="text-slate-500">{u.model}</span>
@@ -402,7 +418,9 @@ export function UserAiModal() {
                           <div className="text-[11px] text-slate-400">{new Date(u.createdAt).toLocaleString()}</div>
                         </div>
                         <div className="text-right font-mono text-xs">
-                          <span className="font-semibold text-slate-700">-{fenToYuan(u.chargedFen)} 积分</span>
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                            -{fenToYuan(u.chargedFen)} 积分
+                          </span>
                         </div>
                       </div>
                     ))}
