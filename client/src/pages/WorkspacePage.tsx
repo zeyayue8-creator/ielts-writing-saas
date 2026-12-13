@@ -11,7 +11,9 @@ import {
   Lightbulb,
   Wand2,
   Columns2,
-  Undo2
+  Undo2,
+  Copy,
+  FileCheck2
 } from 'lucide-react';
 import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
@@ -53,10 +55,14 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   const [secondsLeft, setSecondsLeft] = useState<number>(taskType === 'Task 2' ? 2400 : 1200);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
-  const [customizeModel, setCustomizeModel] = useState<boolean>(false);
+  const [customizeModel, setCustomizeModel] = useState<boolean>(true);
   const [modelInstruction, setModelInstruction] = useState<string>(
-    '保留原有论证思路，升级学术衔接词与高级搭配，贴近 Band 7.5 考官示范'
+    '保留原有论证思路，升级学术衔接词与高级搭配，贴近 Band 8.0 地道全文示范'
   );
+  const [modelNotes, setModelNotes] = useState<{
+    highlightsZh?: string[];
+    keyExpressions?: Array<{ phrase: string; zh: string; usageNoteZh?: string }>;
+  } | null>(null);
 
   const [busyAi, setBusyAi] = useState<boolean>(false);
   const [savingDraft, setSavingDraft] = useState<boolean>(false);
@@ -97,6 +103,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
     setTimerRunning(false);
     setBrainstormRes(null);
     setGradeRes(null);
+    setModelNotes(null);
     setShowKeyData(false);
     setDraftUndoStack([]);
   }, [activeLevel?.id]);
@@ -292,8 +299,9 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
       }
 
       const nextModels = { ...progress.customModels };
-      if (fb.customModelEssay) {
-        nextModels[activeLevel.id] = String(fb.customModelEssay);
+      const fullUpgradedEssay = String(fb.upgradedFullEssay || fb.customModelEssay || '').trim();
+      if (customizeModel && fullUpgradedEssay) {
+        nextModels[activeLevel.id] = fullUpgradedEssay;
       }
 
       const nextProgress = {
@@ -345,7 +353,11 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
     setBusyAi(true);
     try {
       const res = await apiFetch<{
-        result: { modelEssay?: string; highlightsZh?: string[] };
+        result: {
+          modelEssay?: string;
+          highlightsZh?: string[];
+          keyExpressions?: Array<{ phrase: string; zh: string; usageNoteZh?: string }>;
+        };
         billing: { creditsFen: number; chargedFen: number; cacheHit: boolean };
       }>('/api/ai/action', {
         method: 'POST',
@@ -369,6 +381,10 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
           }
         };
         await saveProgress(nextProgress);
+        setModelNotes({
+          highlightsZh: Array.isArray(res.result?.highlightsZh) ? res.result.highlightsZh : [],
+          keyExpressions: Array.isArray(res.result?.keyExpressions) ? res.result.keyExpressions : []
+        });
         setInfoTab('model');
       }
       updateCreditsLocal(res.billing.creditsFen);
@@ -405,6 +421,56 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
       showToast('已撤销上次替换');
       return prev.slice(0, -1);
     });
+  };
+
+  const replaceAllFixesIntoDraft = (fixes: any[]) => {
+    let nextDraft = draft;
+    let applied = 0;
+    for (const g of fixes) {
+      const orig = String(g?.original || '');
+      const fixed = String(g?.fixed || '');
+      if (orig && fixed && nextDraft.includes(orig)) {
+        nextDraft = nextDraft.replace(orig, fixed);
+        applied += 1;
+      }
+    }
+    if (applied === 0) {
+      showToast('草稿中未找到可匹配的原句，请手动对照或直接点击右侧「载入全文」', 'err');
+      return;
+    }
+    setDraftUndoStack((prev) => [...prev.slice(-9), draft]);
+    setDraft(nextDraft);
+    showToast(`已将 ${applied} 句母语地道升格版一键替换进草稿！`);
+  };
+
+  const applyFullEssayToDraft = (fullEssay: string) => {
+    if (!fullEssay) return;
+    setDraftUndoStack((prev) => [...prev.slice(-9), draft]);
+    setDraft(fullEssay);
+    showToast('已将定制地道全文载入草稿区（可随时一键撤销）');
+  };
+
+  const saveFullEssayAndCompare = async (fullEssay: string) => {
+    if (!fullEssay) return;
+    const nextProgress = {
+      ...progress,
+      customModels: {
+        ...progress.customModels,
+        [activeLevel.id]: fullEssay
+      }
+    };
+    await saveProgress(nextProgress);
+    setCompareMode(true);
+    showToast('已存入本关定制范文并开启双栏对照');
+  };
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`已复制${label}`);
+    } catch {
+      showToast('复制失败，请手动选中复制', 'err');
+    }
   };
 
   return (
@@ -535,20 +601,49 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             </div>
 
             {brainstormRes && (
-              <div className="mt-3 space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs">
-                <div className="font-bold text-[#5B4FE9]">AI 破题建议：{brainstormRes.stanceZh}</div>
-                <ul className="list-disc space-y-1 pl-4 text-slate-700">
+              <div className="mt-3 space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs">
+                <div className="font-bold text-[#5B4FE9]">AI 深度破题立意：{brainstormRes.stanceZh}</div>
+                {brainstormRes.introBlueprintEn && (
+                  <div className="rounded-lg border border-indigo-100 bg-white p-2.5">
+                    <div className="text-[11px] font-bold text-[#1E3A5F]">开头段高分蓝图</div>
+                    <div className="mt-1 font-serif leading-relaxed text-slate-800">{brainstormRes.introBlueprintEn}</div>
+                  </div>
+                )}
+                <ul className="list-disc space-y-1 pl-4 text-slate-700 leading-relaxed">
                   {(brainstormRes.logicSteps || []).map((s: string, i: number) => (
                     <li key={i}>{s}</li>
                   ))}
                 </ul>
                 {(brainstormRes.bodyIdeas || []).map((b: any, i: number) => (
-                  <div key={i} className="rounded-lg bg-white p-2.5">
-                    <div className="font-semibold text-slate-900">{b.headingZh}</div>
-                    <div className="mt-0.5 font-serif text-slate-700">{b.argumentEn}</div>
-                    <div className="mt-0.5 text-[11px] text-slate-500">例证：{b.exampleZh}</div>
+                  <div key={i} className="rounded-lg bg-white p-3 space-y-1">
+                    <div className="font-bold text-slate-900">{b.headingZh}</div>
+                    {b.topicSentenceEn && (
+                      <div className="font-serif font-semibold text-[#1E3A5F]">{b.topicSentenceEn}</div>
+                    )}
+                    <div className="font-serif leading-relaxed text-slate-700">{b.argumentEn}</div>
+                    {b.exampleEn && (
+                      <div className="rounded bg-[#F6F4EF] px-2.5 py-1.5 font-serif text-[11px] text-slate-700">
+                        例证示范：{b.exampleEn}
+                      </div>
+                    )}
+                    <div className="text-[11px] text-slate-500">展开思路：{b.exampleZh}</div>
                   </div>
                 ))}
+                {brainstormRes.conclusionBlueprintEn && (
+                  <div className="rounded-lg border border-indigo-100 bg-white p-2.5">
+                    <div className="text-[11px] font-bold text-[#1E3A5F]">结尾段高分蓝图</div>
+                    <div className="mt-1 font-serif leading-relaxed text-slate-800">{brainstormRes.conclusionBlueprintEn}</div>
+                  </div>
+                )}
+                {Array.isArray(brainstormRes.mustUseCollocations) && brainstormRes.mustUseCollocations.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {brainstormRes.mustUseCollocations.map((c: string) => (
+                      <span key={c} className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-[#5B4FE9]">
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -629,8 +724,34 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                 <div className="whitespace-pre-line rounded-xl bg-[#F6F4EF] p-4 font-serif text-xs leading-relaxed text-slate-800">
                   {displayedModel}
                 </div>
+                {modelNotes && (modelNotes.highlightsZh?.length || modelNotes.keyExpressions?.length) ? (
+                  <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3 text-xs space-y-2">
+                    {modelNotes.highlightsZh && modelNotes.highlightsZh.length > 0 && (
+                      <div>
+                        <div className="font-bold text-[#0D9488]">本次全文升格亮点解析：</div>
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-700 leading-relaxed">
+                          {modelNotes.highlightsZh.map((h, i) => (
+                            <li key={i}>{h}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {modelNotes.keyExpressions && modelNotes.keyExpressions.length > 0 && (
+                      <div className="border-t border-teal-200/70 pt-2 space-y-1.5">
+                        <div className="font-bold text-[#1E3A5F]">推荐背诵的地道核心表达：</div>
+                        {modelNotes.keyExpressions.map((k, i) => (
+                          <div key={i} className="rounded-lg bg-white px-2.5 py-2">
+                            <span className="font-serif font-bold text-[#1E3A5F]">{k.phrase}</span>
+                            <span className="ml-2 text-slate-700">{k.zh}</span>
+                            {k.usageNoteZh && <div className="mt-0.5 text-[11px] text-slate-500">{k.usageNoteZh}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
                 <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-2">
-                  <div className="text-[11px] font-semibold text-[#5B4FE9]">想要贴合自己水平改写本篇范文？</div>
+                  <div className="text-[11px] font-semibold text-[#5B4FE9]">想要按指定方向重写整篇高分全文？</div>
                   <input
                     value={modelInstruction}
                     onChange={(e) => setModelInstruction(e.target.value)}
@@ -643,7 +764,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                     className="btn-ai w-full py-1.5 text-xs"
                   >
                     <Wand2 className="h-3.5 w-3.5" />
-                    AI 定制/升级本关范文 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.modelFen ?? 50)} 积分)
+                    AI 定制/升级本关全文范文 ({user?.aiBillingMode === 'byok' ? '0' : fenToYuan(prices?.modelFen ?? 50)} 积分)
                   </button>
                 </div>
               </div>
@@ -797,7 +918,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                     onChange={(e) => setCustomizeModel(e.target.checked)}
                     className="rounded border-slate-300 text-[#5B4FE9]"
                   />
-                  同时生成定制版高分范文（{user?.aiBillingMode === 'byok' ? '0 积分' : `${fenToYuan(prices?.gradeModelFen ?? 80)} 积分`}）
+                  批改后自动将「定制地道全文」存入本关范文库（含在批改内，免费同步）
                 </label>
 
                 <button
@@ -808,13 +929,11 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                 >
                   <Sparkles className="h-4 w-4" />
                   {busyAi
-                    ? 'AI 考官批改并入库中...'
-                    : `提交 AI 批改并自动入库 (${
+                    ? 'AI 考官逐句精改并生成全文中（约 10-25 秒）...'
+                    : `提交 AI 逐句精改 + 地道全文 (${
                         user?.aiBillingMode === 'byok'
                           ? '自带Key 0积分'
-                          : `${fenToYuan(
-                              customizeModel ? prices?.gradeModelFen ?? 80 : prices?.gradeFen ?? 50
-                            )} 积分`
+                          : `${fenToYuan(prices?.gradeFen ?? 50)} 积分`
                       })`}
                 </button>
               </div>
@@ -822,86 +941,278 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
           </div>
 
           {/* AI Grading Result Panel */}
-          {gradeRes && (
-            <div className="card-surface border-indigo-200 p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">AI 考官精批报告（已自动同步记忆库）</h3>
-                  <p className="text-xs text-slate-500">{gradeRes.summaryZh}</p>
-                </div>
-                <div className="rounded-xl bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] px-4 py-2 text-center text-white">
-                  <div className="text-[10px] opacity-80">综合预估分</div>
-                  <div className="text-xl font-extrabold">{gradeRes.band ?? '-'}</div>
-                </div>
-              </div>
+          {gradeRes && (() => {
+            const fullEssay = String(gradeRes.upgradedFullEssay || gradeRes.customModelEssay || '').trim();
+            const fixes: any[] = Array.isArray(gradeRes.grammarFixes) ? gradeRes.grammarFixes : [];
+            const replaceableCount = fixes.filter(
+              (g) => g?.original && g?.fixed && draft.includes(String(g.original))
+            ).length;
 
-              {gradeRes.subScores && (
-                <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                  {Object.entries(gradeRes.subScores).map(([k, v]) => (
-                    <div key={k} className="rounded-lg bg-[#F6F4EF] p-2">
-                      <div className="text-slate-500">{k}</div>
-                      <div className="font-bold text-slate-900">{String(v)}</div>
+            return (
+              <div className="card-surface border-indigo-200 p-5 space-y-5">
+                {/* 1. Overall Score + Comprehensive Summary */}
+                <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
+                  <div className="space-y-1.5 flex-1">
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      AI 考官深度精批报告 · 逐句升格与地道全文（已自动同步记忆库）
+                    </h3>
+                    <p className="whitespace-pre-line text-xs sm:text-[13px] leading-6 text-slate-700">
+                      {gradeRes.summaryZh}
+                    </p>
+                  </div>
+                  <div className="shrink-0 self-start rounded-xl bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] px-5 py-2.5 text-center text-white shadow-sm">
+                    <div className="text-[10px] opacity-85">综合预估分</div>
+                    <div className="text-2xl font-extrabold">{gradeRes.band ?? '-'}</div>
+                  </div>
+                </div>
+
+                {/* 2. SubScores + 4 Criteria Detailed Feedback */}
+                {gradeRes.subScores && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-center text-xs">
+                      {Object.entries(gradeRes.subScores).map(([k, v]) => (
+                        <div key={k} className="rounded-xl border border-slate-100 bg-[#F6F4EF] p-2.5">
+                          <div className="text-[11px] font-semibold text-slate-500">{k}</div>
+                          <div className="mt-0.5 text-lg font-extrabold text-[#1E3A5F]">{String(v)}</div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              )}
 
-              {gradeRes.logicCheckZh && (
-                <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-                  <strong>逻辑链路诊断：</strong>
-                  {gradeRes.logicCheckZh}
-                </div>
-              )}
-
-              {Array.isArray(gradeRes.grammarFixes) && gradeRes.grammarFixes.length > 0 && (
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-800">逐句语法改错：</span>
-                    {draftUndoStack.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={undoDraftReplace}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        <Undo2 className="h-3 w-3" />
-                        撤销上次替换 ({draftUndoStack.length})
-                      </button>
+                    {gradeRes.criteriaFeedbackZh && (
+                      <div className="grid gap-2.5 md:grid-cols-2 text-xs">
+                        {Object.entries(gradeRes.criteriaFeedbackZh).map(([k, text]) => (
+                          <div key={k} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+                            <div className="mb-1 font-bold text-[#1E3A5F]">{k} 评分标准深度解析</div>
+                            <p className="leading-relaxed text-slate-700">{String(text)}</p>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  {gradeRes.grammarFixes.map((g: any, idx: number) => {
-                    const canReplace = Boolean(g?.original && g?.fixed && draft.includes(String(g.original)));
-                    return (
-                      <div key={idx} className="rounded-lg border border-slate-200 p-2.5">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <div className="text-rose-600 line-through">{g.original}</div>
-                            <div className="font-semibold text-[#0D9488]">{g.fixed}</div>
-                          </div>
-                          {canReplace && (
-                            <button
-                              type="button"
-                              onClick={() => replaceDraftSnippet(String(g.original), String(g.fixed))}
-                              className="shrink-0 rounded-md bg-[#0D9488]/10 px-2.5 py-1 text-[11px] font-bold text-[#0D9488] transition hover:bg-[#0D9488] hover:text-white"
-                            >
-                              一键替换进草稿
-                            </button>
-                          )}
-                        </div>
-                        <div className="mt-1 text-slate-500">{g.reasonZh}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                )}
 
-              {gradeRes.upgradedParagraph && (
-                <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 text-xs">
-                  <div className="mb-1 font-bold text-[#0D9488]">Band 7.5 段落升格示范：</div>
-                  <p className="font-serif leading-relaxed text-slate-800">{gradeRes.upgradedParagraph}</p>
-                </div>
-              )}
-            </div>
-          )}
+                {/* 3. Logic Chain Diagnosis */}
+                {gradeRes.logicCheckZh && (
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 text-xs">
+                    <div className="mb-1 font-bold text-[#5B4FE9]">审题与逐段逻辑链路深度诊断</div>
+                    <p className="whitespace-pre-line leading-6 text-slate-700">{gradeRes.logicCheckZh}</p>
+                  </div>
+                )}
+
+                {/* 4. Every-Sentence Fine Polishing */}
+                {fixes.length > 0 && (
+                  <div className="space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-slate-900">
+                        每一句深度精改（共 {fixes.length} 句 · 语法纠错 + 母语地道升格）
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {replaceableCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => replaceAllFixesIntoDraft(fixes)}
+                            className="inline-flex items-center gap-1 rounded-md bg-[#0D9488] px-3 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#0B7D73]"
+                          >
+                            一键应用全部地道版 ({replaceableCount} 句)
+                          </button>
+                        )}
+                        {draftUndoStack.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={undoDraftReplace}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Undo2 className="h-3 w-3" />
+                            撤销替换 ({draftUndoStack.length})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {fixes.map((g: any, idx: number) => {
+                        const orig = String(g?.original || '');
+                        const corrected = String(g?.grammarCorrected || '');
+                        const fixed = String(g?.fixed || '');
+                        const canReplace = Boolean(orig && fixed && draft.includes(orig));
+                        const showGrammarStep = Boolean(corrected && corrected !== fixed && corrected !== orig);
+
+                        return (
+                          <div key={idx} className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-[#1E3A5F] px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {g.paragraph ? `第 ${g.paragraph} 段 · ` : ''}第 {g.index || idx + 1} 句
+                                </span>
+                                {Array.isArray(g.keyUpgrades) &&
+                                  g.keyUpgrades.slice(0, 3).map((u: string, ui: number) => (
+                                    <span
+                                      key={ui}
+                                      className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#5B4FE9]"
+                                    >
+                                      {u}
+                                    </span>
+                                  ))}
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                {showGrammarStep && canReplace && (
+                                  <button
+                                    type="button"
+                                    onClick={() => replaceDraftSnippet(orig, corrected)}
+                                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                                  >
+                                    替换纠错版
+                                  </button>
+                                )}
+                                {canReplace && (
+                                  <button
+                                    type="button"
+                                    onClick={() => replaceDraftSnippet(orig, fixed)}
+                                    className="rounded-md bg-[#0D9488]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#0D9488] transition hover:bg-[#0D9488] hover:text-white"
+                                  >
+                                    一键替换地道版
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <div className="rounded-lg bg-rose-50/70 px-3 py-2 font-serif text-[13px] leading-relaxed text-rose-800">
+                                <span className="mr-1.5 font-sans text-[10px] font-bold uppercase text-rose-500">原句</span>
+                                {orig}
+                              </div>
+                              {showGrammarStep && (
+                                <div className="rounded-lg bg-amber-50/70 px-3 py-2 font-serif text-[13px] leading-relaxed text-amber-900">
+                                  <span className="mr-1.5 font-sans text-[10px] font-bold text-amber-700">基础纠错</span>
+                                  {corrected}
+                                </div>
+                              )}
+                              <div className="rounded-lg bg-teal-50/80 px-3 py-2 font-serif text-[13px] font-semibold leading-relaxed text-[#0B6B63]">
+                                <span className="mr-1.5 font-sans text-[10px] font-bold text-[#0D9488]">地道升格</span>
+                                {fixed}
+                              </div>
+                            </div>
+
+                            {g.reasonZh && (
+                              <div className="leading-relaxed text-slate-600">
+                                <strong className="text-slate-800">精讲：</strong>
+                                {g.reasonZh}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. Full Customized Idiomatic Essay (or legacy upgradedParagraph fallback) */}
+                {fullEssay ? (
+                  <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-indigo-50/40 p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-extrabold text-[#0D9488]">
+                            定制更地道的表达 · 完整全文高分重构
+                          </span>
+                          <span className="rounded-full bg-[#0D9488]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#0D9488]">
+                            {countWords(fullEssay)} 词 · {countParagraphs(fullEssay)} 段
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          严格保留你的核心论点与思路，用母语级高分词汇与多样句式重写整篇文章
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => copyText(fullEssay, '定制地道全文')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          复制全文
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => saveFullEssayAndCompare(fullEssay)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1.5 font-semibold text-[#0D9488] hover:bg-teal-100"
+                        >
+                          <Columns2 className="h-3.5 w-3.5" />
+                          设为本关范文并双栏对照
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => applyFullEssayToDraft(fullEssay)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F] px-2.5 py-1.5 font-semibold text-white hover:bg-[#162C49]"
+                        >
+                          <FileCheck2 className="h-3.5 w-3.5" />
+                          载入草稿区
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="whitespace-pre-line rounded-xl border border-teal-200/80 bg-[#FCFBF9] p-4 font-serif text-[14px] leading-7 text-slate-900">
+                      {fullEssay}
+                    </div>
+
+                    {Array.isArray(gradeRes.fullEssayNotesZh) && gradeRes.fullEssayNotesZh.length > 0 && (
+                      <div className="rounded-xl bg-white/90 p-3 text-xs space-y-1">
+                        <div className="font-bold text-[#1E3A5F]">逐段升格对照说明：</div>
+                        <ul className="list-disc space-y-1 pl-4 text-slate-600 leading-relaxed">
+                          {gradeRes.fullEssayNotesZh.map((note: string, i: number) => (
+                            <li key={i}>{note}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ) : gradeRes.upgradedParagraph ? (
+                  <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 text-xs">
+                    <div className="mb-1 font-bold text-[#0D9488]">Band 7.5 段落升格示范：</div>
+                    <p className="font-serif leading-relaxed text-slate-800">{gradeRes.upgradedParagraph}</p>
+                  </div>
+                ) : null}
+
+                {/* 6. Extracted Collocations & Vocab */}
+                {(Array.isArray(gradeRes.newCollocations) && gradeRes.newCollocations.length > 0) ||
+                (Array.isArray(gradeRes.newVocab) && gradeRes.newVocab.length > 0) ? (
+                  <div className="grid gap-3 md:grid-cols-2 text-xs">
+                    {Array.isArray(gradeRes.newCollocations) && gradeRes.newCollocations.length > 0 && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                        <div className="font-bold text-[#1E3A5F]">已自动入库 · 地道搭配 ({gradeRes.newCollocations.length})</div>
+                        <div className="space-y-1.5">
+                          {gradeRes.newCollocations.map((c: any, i: number) => (
+                            <div key={i} className="rounded-lg bg-white px-2.5 py-1.5">
+                              <span className="font-serif font-bold text-[#1E3A5F]">{c.phrase}</span>
+                              <span className="ml-2 text-slate-700">{c.zh}</span>
+                              {c.avoid && <div className="text-[11px] text-rose-600">避坑：{c.avoid}</div>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {Array.isArray(gradeRes.newVocab) && gradeRes.newVocab.length > 0 && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                        <div className="font-bold text-[#0D9488]">已自动入库 · 高分学术词 ({gradeRes.newVocab.length})</div>
+                        <div className="space-y-1.5">
+                          {gradeRes.newVocab.map((v: any, i: number) => (
+                            <div key={i} className="rounded-lg bg-white px-2.5 py-1.5">
+                              <span className="font-serif font-bold text-slate-900">{v.word}</span>
+                              {v.pos && <span className="ml-1.5 text-[11px] italic text-slate-500">{v.pos}</span>}
+                              <span className="ml-2 text-slate-700">{v.meaning}</span>
+                              {v.example && <div className="mt-0.5 font-serif text-[11px] text-slate-500">{v.example}</div>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

@@ -50,8 +50,9 @@ export function MemoryPage() {
   // AI colloc sentence preview
   const [aiSentenceCard, setAiSentenceCard] = useState<{
     phrase: string;
-    sentences: Array<{ en: string; zh: string }>;
+    sentences: Array<{ patternZh?: string; en: string; zh: string }>;
     tipZh?: string;
+    synonyms?: string[];
   } | null>(null);
   const [busyAi, setBusyAi] = useState(false);
 
@@ -150,7 +151,11 @@ export function MemoryPage() {
     setBusyAi(true);
     try {
       const res = await apiFetch<{
-        result: { sentences?: Array<{ en: string; zh: string }>; tipZh?: string };
+        result: {
+          sentences?: Array<{ patternZh?: string; en: string; zh: string }>;
+          tipZh?: string;
+          synonyms?: string[];
+        };
         billing: { creditsFen: number; chargedFen: number; cacheHit: boolean };
       }>('/api/ai/action', {
         method: 'POST',
@@ -162,7 +167,8 @@ export function MemoryPage() {
       setAiSentenceCard({
         phrase,
         sentences: res.result?.sentences || [],
-        tipZh: res.result?.tipZh
+        tipZh: res.result?.tipZh,
+        synonyms: Array.isArray(res.result?.synonyms) ? res.result.synonyms : []
       });
       updateCreditsLocal(res.billing.creditsFen);
       showToast(
@@ -516,17 +522,37 @@ export function MemoryPage() {
           </form>
 
           {aiSentenceCard && (
-            <div className="card-surface border-indigo-200 bg-indigo-50/50 p-4 text-xs">
-              <div className="font-bold text-[#5B4FE9]">AI 语境造句：{aiSentenceCard.phrase}</div>
-              <div className="mt-2 space-y-2">
+            <div className="card-surface border-indigo-200 bg-indigo-50/50 p-4 text-xs space-y-2.5">
+              <div className="font-bold text-[#5B4FE9]">AI 高分语境造句精讲：{aiSentenceCard.phrase}</div>
+              <div className="space-y-2">
                 {aiSentenceCard.sentences.map((s, i) => (
-                  <div key={i} className="rounded-lg bg-white p-2.5">
-                    <div className="font-serif text-slate-900">{s.en}</div>
-                    <div className="mt-0.5 text-slate-500">{s.zh}</div>
+                  <div key={i} className="rounded-lg bg-white p-3 space-y-1">
+                    {s.patternZh && (
+                      <span className="inline-block rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#5B4FE9]">
+                        {s.patternZh}
+                      </span>
+                    )}
+                    <div className="font-serif text-[13px] leading-relaxed text-slate-900">{s.en}</div>
+                    <div className="text-slate-600">{s.zh}</div>
                   </div>
                 ))}
               </div>
-              {aiSentenceCard.tipZh && <div className="mt-2 text-slate-600">避坑：{aiSentenceCard.tipZh}</div>}
+              {aiSentenceCard.tipZh && (
+                <div className="rounded-lg bg-white/80 p-2.5 leading-relaxed text-slate-700">
+                  <strong className="text-[#1E3A5F]">考场避坑：</strong>
+                  {aiSentenceCard.tipZh}
+                </div>
+              )}
+              {Array.isArray(aiSentenceCard.synonyms) && aiSentenceCard.synonyms.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-600">同义高分替换：</span>
+                  {aiSentenceCard.synonyms.map((syn) => (
+                    <span key={syn} className="rounded-md bg-white px-2 py-0.5 font-serif font-semibold text-[#0D9488]">
+                      {syn}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

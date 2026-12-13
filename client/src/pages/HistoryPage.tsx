@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Sparkles, Trash2, FileJson, FileText, TrendingUp, Calendar, Columns2 } from 'lucide-react';
+import { Sparkles, Trash2, FileJson, FileText, TrendingUp, Calendar, Columns2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SEED_DATA } from '../data/seedData';
 import { ApiError, apiFetch, fenToYuan } from '../lib/api';
@@ -33,6 +33,7 @@ export function HistoryPage() {
   const [summaryRes, setSummaryRes] = useState<any>(null);
   const [busyAi, setBusyAi] = useState(false);
   const [compareSubId, setCompareSubId] = useState<string | null>(null);
+  const [expandedReportId, setExpandedReportId] = useState<string | null>(null);
 
   const stats = useMemo(() => {
     const doneTotal = Object.keys(progress.completedLevels || {}).length;
@@ -91,10 +92,32 @@ export function HistoryPage() {
       ),
       '',
       '## 三、近期提交批改档案',
-      ...submissions.slice(0, 15).map(
-        (s) =>
-          `### ${s.task} | ${s.title} (${s.wordCount} 词 · Band ${s.bandScore || '本地打卡'})\n\n${s.essay}\n`
-      )
+      ...submissions.slice(0, 15).flatMap((s) => {
+        const block: string[] = [
+          `### ${s.task} | ${s.title} (${s.wordCount} 词 · Band ${s.bandScore || '本地打卡'})`,
+          '',
+          '#### 原文',
+          s.essay,
+          ''
+        ];
+        if (s.aiFeedback?.summaryZh) {
+          block.push(`**总评**：${s.aiFeedback.summaryZh}`, '');
+        }
+        if (Array.isArray(s.aiFeedback?.grammarFixes) && s.aiFeedback.grammarFixes.length > 0) {
+          block.push('#### 逐句精改');
+          for (const g of s.aiFeedback.grammarFixes) {
+            block.push(`- 原句：${g.original || ''}`);
+            block.push(`  - 升格：**${g.fixed || ''}**`);
+            if (g.reasonZh) block.push(`  - 精讲：${g.reasonZh}`);
+          }
+          block.push('');
+        }
+        const fullModel = s.aiFeedback?.upgradedFullEssay || s.aiFeedback?.customModelEssay;
+        if (fullModel) {
+          block.push('#### 定制地道高分全文', fullModel, '');
+        }
+        return block;
+      })
     ];
 
     triggerDownload(
@@ -395,11 +418,21 @@ export function HistoryPage() {
           {submissions.map((s) => {
             const levelRef = SEED_DATA.levels.find((l) => l.id === s.levelId);
             const modelText =
-              progress.customModels[s.levelId] ||
+              s.aiFeedback?.upgradedFullEssay ||
               s.aiFeedback?.customModelEssay ||
+              progress.customModels[s.levelId] ||
               levelRef?.modelEssay ||
               '';
             const isComparing = compareSubId === s.id;
+            const isExpanded = expandedReportId === s.id;
+            const hasDetailedReport = Boolean(
+              s.aiFeedback &&
+                !s.aiFeedback.localOnly &&
+                (s.aiFeedback.criteriaFeedbackZh ||
+                  (Array.isArray(s.aiFeedback.grammarFixes) && s.aiFeedback.grammarFixes.length > 0) ||
+                  s.aiFeedback.upgradedFullEssay ||
+                  s.aiFeedback.customModelEssay)
+            );
 
             return (
               <RevealOnScroll key={s.id}>
@@ -423,6 +456,20 @@ export function HistoryPage() {
                       <span className="rounded-lg bg-[#0D9488]/10 px-2.5 py-1 text-xs font-bold text-[#0D9488]">
                         {s.bandScore > 0 ? `Band ${s.bandScore}` : '本地打卡'} · {s.wordCount} 词
                       </span>
+                      {hasDetailedReport && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedReportId(isExpanded ? null : s.id)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                            isExpanded
+                              ? 'border-[#5B4FE9] bg-[#5B4FE9] text-white'
+                              : 'border-indigo-200 bg-indigo-50/70 text-[#5B4FE9] hover:bg-indigo-100'
+                          }`}
+                        >
+                          {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                          {isExpanded ? '收起精批详情' : '展开逐句精改与地道全文'}
+                        </button>
+                      )}
                       {modelText && (
                         <button
                           type="button"
@@ -449,9 +496,46 @@ export function HistoryPage() {
                   </div>
 
                   {s.aiFeedback?.summaryZh && (
-                    <div className="mt-3 rounded-lg bg-indigo-50/60 p-3 text-xs text-indigo-950">
-                      <strong>AI 评语：</strong>
+                    <div className="mt-3 rounded-lg bg-indigo-50/60 p-3 text-xs leading-relaxed text-indigo-950">
+                      <strong>AI 总评：</strong>
                       {s.aiFeedback.summaryZh}
+                    </div>
+                  )}
+
+                  {isExpanded && hasDetailedReport && (
+                    <div className="mt-3 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/35 p-4 text-xs">
+                      {s.aiFeedback?.criteriaFeedbackZh && (
+                        <div className="grid gap-2 md:grid-cols-2">
+                          {Object.entries(s.aiFeedback.criteriaFeedbackZh).map(([k, val]) => (
+                            <div key={k} className="rounded-lg bg-white p-2.5">
+                              <div className="font-bold text-[#1E3A5F]">{k} 维度点评</div>
+                              <p className="mt-0.5 leading-relaxed text-slate-600">{String(val)}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {Array.isArray(s.aiFeedback?.grammarFixes) && s.aiFeedback.grammarFixes.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="font-bold text-slate-900">
+                            逐句精改记录（共 {s.aiFeedback.grammarFixes.length} 句）
+                          </div>
+                          {s.aiFeedback.grammarFixes.map((g: any, idx: number) => (
+                            <div key={idx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1">
+                              <div className="font-serif text-rose-700">原句：{g.original}</div>
+                              <div className="font-serif font-semibold text-[#0D9488]">升格：{g.fixed}</div>
+                              {g.reasonZh && <div className="text-slate-600">{g.reasonZh}</div>}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {(s.aiFeedback?.upgradedFullEssay || s.aiFeedback?.customModelEssay) && (
+                        <div className="rounded-xl border border-teal-200 bg-white p-3.5">
+                          <div className="mb-1.5 font-bold text-[#0D9488]">定制地道全文</div>
+                          <p className="whitespace-pre-line font-serif text-[13px] leading-relaxed text-slate-800">
+                            {s.aiFeedback.upgradedFullEssay || s.aiFeedback.customModelEssay}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
 
