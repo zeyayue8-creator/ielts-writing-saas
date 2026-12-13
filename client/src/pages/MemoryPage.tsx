@@ -437,42 +437,67 @@ export function MemoryPage() {
         );
       })()}
 
-      {/* Flashcard Mode */}
+      {/* 3D Flip Flashcard Mode */}
       {flashcardMode && (tab === 'colloc' || tab === 'vocab') && activeCard ? (
-        <div className="mx-auto max-w-lg">
+        <div className="mx-auto max-w-lg animate-page-enter">
+          <div className="mb-3 flex items-center justify-between text-xs font-semibold text-slate-600">
+            <span>第 {(flashIdx % flashPool.length) + 1} / {flashPool.length} 张卡片</span>
+            <span className="text-[#0D9488]">点击卡片体验 3D 翻面 · 0 Token</span>
+          </div>
+          <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#1E3A5F] to-[#0D9488] transition-all duration-300"
+              style={{
+                width: `${Math.round((((flashIdx % flashPool.length) + 1) / flashPool.length) * 100)}%`
+              }}
+            />
+          </div>
+
           <div
             onClick={() => setFlipped((f) => !f)}
-            className="card-surface cursor-pointer p-8 text-center transition hover:border-[#1E3A5F]"
+            className="perspective-1000 cursor-pointer select-none"
           >
-            <div className="text-xs font-semibold text-[#0D9488]">
-              点击卡片翻转 · 第 {(flashIdx % flashPool.length) + 1} / {flashPool.length} 张
-            </div>
-            <div className="mt-6 font-serif text-2xl font-bold text-slate-900">
-              {tab === 'vocab' ? activeCard.word : activeCard.phrase}
-            </div>
-            {flipped ? (
-              <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-700">
-                <div className="font-bold text-[#1E3A5F]">
+            <div
+              className={`transform-style-3d relative min-h-[240px] w-full transition-transform duration-500 ${
+                flipped ? 'rotate-y-180' : ''
+              }`}
+            >
+              {/* Front Face */}
+              <div className="card-surface backface-hidden absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
+                <span className="rounded-full bg-[#FAF8F3] px-3 py-1 text-[11px] font-bold text-[#1E3A5F] border border-[#EAE4D8]">
+                  {tab === 'vocab' ? activeCard.topic || '核心词汇' : activeCard.category}
+                </span>
+                <div className="mt-5 font-editorial text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  {tab === 'vocab' ? activeCard.word : activeCard.phrase}
+                </div>
+                <div className="mt-6 text-xs text-slate-400">先回忆中文释义与考场搭配，再点击翻面</div>
+              </div>
+
+              {/* Back Face */}
+              <div className="card-surface backface-hidden rotate-y-180 absolute inset-0 flex flex-col items-center justify-center border-teal-200 bg-gradient-to-br from-teal-50/60 via-white to-[#FAF8F3] p-8 text-center">
+                <span className="rounded-full bg-[#0D9488]/10 px-3 py-0.5 text-[11px] font-bold text-[#0D9488]">
+                  地道释义与考场避坑
+                </span>
+                <div className="mt-4 text-xl font-extrabold text-[#1E3A5F]">
                   {tab === 'vocab' ? activeCard.meaning : activeCard.zh}
                 </div>
                 {(activeCard.example || activeCard.avoid) && (
-                  <p className="text-xs text-slate-500">
+                  <p className="mt-3 max-w-md rounded-xl bg-white/90 px-3.5 py-2 text-xs leading-relaxed text-slate-600 border border-slate-100">
                     {activeCard.example || `避坑中式表达：${activeCard.avoid}`}
                   </p>
                 )}
               </div>
-            ) : (
-              <div className="mt-6 text-xs text-slate-400">先回想中文释义与考场用法，再点击翻面</div>
-            )}
+            </div>
           </div>
-          <div className="mt-4 flex justify-center gap-3">
+
+          <div className="mt-5 flex justify-center gap-3">
             <button
               type="button"
               onClick={() => {
                 setFlipped(false);
                 setFlashIdx((i) => (i - 1 + flashPool.length) % flashPool.length);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold shadow-sm transition hover:bg-slate-50"
             >
               上一张
             </button>

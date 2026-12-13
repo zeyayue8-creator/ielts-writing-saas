@@ -36,57 +36,69 @@ export function ActivatePage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12">
-      <div className="card-surface p-6 sm:p-8">
-        <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-          <Lock className="h-6 w-6" />
+    <div className="mx-auto max-w-lg px-4 py-10 sm:py-14">
+      <div className="card-surface overflow-hidden p-0">
+        {/* VIP Pass Banner */}
+        <div className="relative bg-gradient-to-r from-[#162C49] via-[#1E3A5F] to-[#2B5282] px-6 py-6 text-white sm:px-8">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/20 blur-2xl" />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300 ring-1 ring-inset ring-amber-300/30">
+              <Lock className="h-5 w-5" />
+            </div>
+            <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-inset ring-amber-300/30">
+              永久学习通行证 · ¥{fenToYuan(sitePublic?.activationPriceFen ?? 990)}
+            </span>
+          </div>
+          <h1 className="relative mt-4 text-xl font-extrabold tracking-tight">
+            解锁全站 53 关剑雅写作工作室
+          </h1>
+          <p className="relative mt-1.5 text-xs leading-relaxed text-slate-200">
+            邮箱 <strong className="text-white">{user?.email}</strong> 已通过验证，输入一次性激活码即刻开启练习
+          </p>
         </div>
-        <h1 className="text-xl font-extrabold text-slate-900">
-          开通永久学习资格（¥{fenToYuan(sitePublic?.activationPriceFen ?? 990)}）
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          您的邮箱 <strong className="text-slate-900">{user?.email}</strong> 已验证成功！请输入站长发放的一次性注册激活码（格式如{' '}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">VIP-XXXX-XXXX</code>）解锁全部 53 关真题工作区、记忆库与 Obsidian 导出。
-        </p>
 
-        <ul className="mt-4 space-y-2 rounded-xl bg-[#F6F4EF] p-4 text-xs text-slate-700">
-          <li className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#0D9488]" />
-            <span>35 道大作文 + 18 道小作文全真题库、草稿云保存与计时器</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#0D9488]" />
-            <span>57 组高频搭配 + 9 套逻辑链 + 18 组万能例证 + 生词本闪卡复习</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#5B4FE9]" />
-            <span>支持自备 API Key（0 站内积分）或按 1:1 充值随时调用官方 AI</span>
-          </li>
-        </ul>
+        <div className="p-6 sm:p-8 space-y-5">
+          <ul className="card-paper space-y-2.5 p-4 text-xs text-slate-700">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+              <span>35 道大作文 + 18 道小作文全真题库、交互图示与云端草稿同步</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+              <span>57 组高频搭配 + 9 套逻辑链 + 18 组例证 + 3D 闪卡拼写默写</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-[#5B4FE9]" />
+              <span>支持自备 API Key（0 站内积分）或按 1:1 充值调用 AI 逐句精改</span>
+            </li>
+          </ul>
 
-        {sitePublic?.purchaseGuideText && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-900">
-            <strong className="block text-amber-950">购码与开通指引：</strong>
-            {sitePublic.purchaseGuideText}
-          </div>
-        )}
+          {sitePublic?.purchaseGuideText && (
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-4 py-3 text-xs leading-relaxed text-amber-900">
+              <strong className="block text-amber-950">购码与开通指引：</strong>
+              {sitePublic.purchaseGuideText}
+            </div>
+          )}
 
-        <form onSubmit={handleActivate} className="mt-6 space-y-3">
-          <label className="block text-xs font-semibold text-slate-700">激活兑换码</label>
-          <div className="relative">
-            <Ticket className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="VIP-XXXX-XXXX"
-              required
-              className="w-full rounded-lg border border-slate-300 py-2.5 pl-9 pr-3 font-mono text-sm uppercase focus:border-[#1E3A5F] focus:outline-none"
-            />
-          </div>
-          <button type="submit" disabled={submitting} className="btn-navy w-full py-2.5">
-            {submitting ? '核销激活中...' : '立即激活并进入写作工作区'}
-          </button>
-        </form>
+          <form onSubmit={handleActivate} className="space-y-3">
+            <label className="block text-xs font-semibold text-slate-700">
+              输入站长签发的一次性激活码（如 VIP-XXXX-XXXX）
+            </label>
+            <div className="relative">
+              <Ticket className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="VIP-XXXX-XXXX"
+                required
+                className="input-refined w-full py-2.5 pl-9 pr-3 font-mono text-sm uppercase tracking-wider"
+              />
+            </div>
+            <button type="submit" disabled={submitting} className="btn-navy w-full py-2.5">
+              {submitting ? '核销激活中...' : '立即激活并进入写作工作区'}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

@@ -133,17 +133,33 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="card-surface p-6 sm:p-8">
-        <div className="mb-6 flex rounded-xl bg-[#F6F4EF] p-1 text-sm font-semibold">
+    <div className="mx-auto max-w-md px-4 py-10 sm:py-14">
+      <div className="card-surface overflow-hidden p-6 sm:p-8">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#162C49] via-[#1E3A5F] to-[#0D9488] font-editorial text-xl font-bold text-[#FAF8F3] shadow-md ring-1 ring-inset ring-white/25">
+            雅
+          </div>
+          <h1 className="text-lg font-extrabold text-slate-900">
+            {mode === 'login' ? '欢迎回到写作工作室' : mode === 'register' ? '创建你的剑雅备考账号' : '通过邮箱重置登录密码'}
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            {mode === 'login'
+              ? '登录后自动同步云端草稿、53 关闯关进度与记忆库'
+              : mode === 'register'
+              ? '真实邮箱验证注册 · 闲置状态下 0 Token 消耗'
+              : '验证注册邮箱后即可设置新密码'}
+          </p>
+        </div>
+
+        <div className="mb-6 flex rounded-xl border border-slate-200/75 bg-[#F6F4EF] p-1 text-xs font-semibold sm:text-sm">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setDevOtpHint('');
             }}
-            className={`flex-1 rounded-lg py-2 transition ${
-              mode === 'login' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            className={`flex-1 rounded-lg py-2 transition-all ${
+              mode === 'login' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             账号登录
@@ -154,8 +170,8 @@ export function AuthPage() {
               setMode('register');
               setDevOtpHint('');
             }}
-            className={`flex-1 rounded-lg py-2 transition ${
-              mode === 'register' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            className={`flex-1 rounded-lg py-2 transition-all ${
+              mode === 'register' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             邮箱注册
@@ -166,8 +182,8 @@ export function AuthPage() {
               setMode('reset');
               setDevOtpHint('');
             }}
-            className={`flex-1 rounded-lg py-2 transition ${
-              mode === 'reset' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500'
+            className={`flex-1 rounded-lg py-2 transition-all ${
+              mode === 'reset' ? 'bg-white text-[#1E3A5F] shadow-sm' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             找回密码
@@ -185,7 +201,7 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+                className="input-refined w-full py-2 pl-9 pr-3 text-sm"
               />
             </div>
           </div>
@@ -200,7 +216,7 @@ export function AuthPage() {
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   placeholder="例如：Cranfield冲刺同学"
-                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+                  className="input-refined w-full py-2 pl-9 pr-3 text-sm"
                 />
               </div>
             </div>
@@ -219,21 +235,21 @@ export function AuthPage() {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     placeholder="输入 6 位验证码"
-                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm font-mono focus:border-[#1E3A5F] focus:outline-none"
+                    className="input-refined w-full py-2 pl-9 pr-3 font-mono text-sm"
                   />
                 </div>
                 <button
                   type="button"
                   disabled={sendingOtp || busy || countdown > 0}
                   onClick={handleSendOtp}
-                  className="shrink-0 rounded-lg border border-[#1E3A5F] px-3 py-2 text-xs font-semibold text-[#1E3A5F] transition hover:bg-[#1E3A5F]/5 disabled:opacity-50"
+                  className="shrink-0 rounded-xl border border-[#1E3A5F]/40 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-sm transition hover:bg-[#1E3A5F]/5 disabled:opacity-50"
                 >
                   {sendingOtp ? '发送中...' : countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
                 </button>
               </div>
               {otpStatus && (
                 <div
-                  className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
+                  className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs ${
                     otpStatus.ok ? 'bg-teal-50 text-teal-800' : 'bg-rose-50 text-rose-700'
                   }`}
                 >
@@ -253,7 +269,7 @@ export function AuthPage() {
                 </div>
               )}
               {devOtpHint && (
-                <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
+                <p className="mt-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
                   开发模式提示（未配置真实 SMTP）：测试验证码为 <strong className="font-mono">{devOtpHint}</strong>，已为您自动填入。
                 </p>
               )}
@@ -273,7 +289,7 @@ export function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="至少 6 位字符"
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#1E3A5F] focus:outline-none"
+                className="input-refined w-full py-2 pl-9 pr-3 text-sm"
               />
             </div>
           </div>

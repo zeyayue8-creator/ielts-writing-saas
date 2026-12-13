@@ -13,7 +13,9 @@ import {
   Columns2,
   Undo2,
   Copy,
-  FileCheck2
+  FileCheck2,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { SEED_DATA, type LevelItem } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
@@ -131,10 +133,20 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
   if (!activeLevel) return null;
 
   const doneCount = levels.filter((l) => Boolean(progress.completedLevels[l.id])).length;
+  const masteryPct = levels.length > 0 ? Math.round((doneCount / levels.length) * 100) : 0;
+  const activeFilteredIdx = filteredLevels.findIndex((l) => l.id === activeLevel.id);
   const wordCount = countWords(draft);
+  const wordProgressPct = Math.min(100, Math.round((wordCount / Math.max(1, activeLevel.wordTarget)) * 100));
   const paraCount = countParagraphs(draft);
   const minStr = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secStr = String(secondsLeft % 60).padStart(2, '0');
+
+  const goStepLevel = (delta: -1 | 1) => {
+    if (filteredLevels.length === 0) return;
+    const baseIdx = activeFilteredIdx >= 0 ? activeFilteredIdx : 0;
+    const nextIdx = (baseIdx + delta + filteredLevels.length) % filteredLevels.length;
+    setActiveLevelId(filteredLevels[nextIdx].id);
+  };
 
   const handleSaveDraftOnly = async () => {
     setSavingDraft(true);
@@ -475,60 +487,108 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
   return (
     <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-6">
-      {/* Workspace Banner + Topic Filter */}
-      <div className="card-surface mb-5 flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              {taskType === 'Task 2' ? '大作文独立工作区 · Task 2' : '小作文独立工作区 · Task 1'}
-            </h1>
-            <span className="rounded-full bg-[#0D9488]/10 px-2.5 py-0.5 text-xs font-bold text-[#0D9488]">
-              已通关 {doneCount} / {levels.length}
-            </span>
+      {/* Workspace Banner + Topic Filter Pills */}
+      <div className="card-surface mb-5 p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-1.5 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                {taskType === 'Task 2' ? '大作文独立工作区 · Task 2' : '小作文独立工作区 · Task 1'}
+              </h1>
+              <span className="rounded-full bg-[#0D9488]/10 px-2.5 py-0.5 text-xs font-bold text-[#0D9488]">
+                已通关 {doneCount} / {levels.length} ({masteryPct}%)
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-1.5 w-36 overflow-hidden rounded-full bg-slate-100 sm:w-48">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#1E3A5F] to-[#0D9488] transition-all duration-500"
+                  style={{ width: `${masteryPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-slate-500">
+                {taskType === 'Task 2'
+                  ? '40 分钟 / 250+ 词 · 选关、计时与拼写排雷均 0 Token'
+                  : '20 分钟 / 150+ 词 · 原版交互图示 + 双栏范文对照'}
+              </p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {taskType === 'Task 2'
-              ? '按 8 大话题分类闯关（40 分钟 / 250+ 词）；选关、计时、拼写排雷均不消耗 Token。'
-              : '按 5 大图表类型分类闯关（20 分钟 / 150+ 词）；支持数据描述与模板定制。'}
-          </p>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => goStepLevel(-1)}
+              title="上一关"
+              className="rounded-xl border border-slate-200/90 bg-white p-2 text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <select
+              value={activeLevel.id}
+              onChange={(e) => setActiveLevelId(e.target.value)}
+              className="input-refined max-w-[240px] px-3 py-2 text-xs font-semibold text-slate-800 sm:max-w-[300px]"
+            >
+              {filteredLevels.map((l, idx) => {
+                const done = Boolean(progress.completedLevels[l.id]);
+                return (
+                  <option key={l.id} value={l.id}>
+                    {done ? '✓ ' : ''}
+                    [{l.topic}] {idx + 1}. {l.title}
+                  </option>
+                );
+              })}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => goStepLevel(1)}
+              title="下一关"
+              className="rounded-xl border border-slate-200/90 bg-white p-2 text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedTopic}
-            onChange={(e) => {
-              const t = e.target.value;
-              setSelectedTopic(t);
-              const firstInTopic = t === 'ALL' ? levels[0] : levels.find((l) => l.topic === t);
-              if (firstInTopic) setActiveLevelId(firstInTopic.id);
+        {/* Interactive Horizontal Topic Filter Rail */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 pt-3 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedTopic('ALL');
+              if (levels[0]) setActiveLevelId(levels[0].id);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+            className={`shrink-0 rounded-full px-3 py-1 transition-all ${
+              selectedTopic === 'ALL'
+                ? 'bg-[#1E3A5F] text-white shadow-sm'
+                : 'bg-[#FAF8F3] text-slate-600 border border-[#EAE4D8] hover:bg-white hover:text-slate-900'
+            }`}
           >
-            <option value="ALL">
-              {taskType === 'Task 2' ? `全部话题 (${levels.length} 关)` : `全部图型 (${levels.length} 关)`}
-            </option>
-            {topics.map((t) => (
-              <option key={t} value={t}>
-                {t} ({levels.filter((l) => l.topic === t).length})
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={activeLevel.id}
-            onChange={(e) => setActiveLevelId(e.target.value)}
-            className="max-w-[260px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-          >
-            {filteredLevels.map((l, idx) => {
-              const done = Boolean(progress.completedLevels[l.id]);
-              return (
-                <option key={l.id} value={l.id}>
-                  {done ? '✓ ' : ''}
-                  [{l.topic}] {idx + 1}. {l.title}
-                </option>
-              );
-            })}
-          </select>
+            {taskType === 'Task 2' ? `全部话题 (${levels.length})` : `全部图型 (${levels.length})`}
+          </button>
+          {topics.map((t) => {
+            const countInTopic = levels.filter((l) => l.topic === t).length;
+            const active = selectedTopic === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setSelectedTopic(t);
+                  const firstInTopic = levels.find((l) => l.topic === t);
+                  if (firstInTopic) setActiveLevelId(firstInTopic.id);
+                }}
+                className={`shrink-0 rounded-full px-3 py-1 transition-all ${
+                  active
+                    ? 'bg-[#1E3A5F] text-white shadow-sm'
+                    : 'bg-[#FAF8F3] text-slate-600 border border-[#EAE4D8] hover:bg-white hover:text-slate-900'
+                }`}
+              >
+                {t} <span className={active ? 'opacity-80' : 'text-slate-400'}>· {countInTopic}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -557,13 +617,18 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               )}
             </div>
 
-            <h2 className="mt-3 text-base font-extrabold text-slate-900">{activeLevel.title}</h2>
+            <h2 className="mt-3 text-base font-extrabold tracking-tight text-slate-900">{activeLevel.title}</h2>
             <div className="mt-1 text-xs text-slate-500">
               题型：{activeLevel.type} · 建议字数 {activeLevel.wordTarget}+ 词 · 限时 {activeLevel.timeLimitMin} 分钟
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-200 bg-[#F6F4EF] p-4 font-serif text-sm leading-relaxed text-slate-900">
-              {activeLevel.prompt}
+            <div className="card-paper mt-4 border-l-[3px] border-l-[#1E3A5F] p-4">
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                OFFICIAL QUESTION PROMPT · {activeLevel.source}
+              </div>
+              <div className="font-editorial text-[14.5px] leading-relaxed text-slate-900">
+                {activeLevel.prompt}
+              </div>
             </div>
 
             <div className="mt-3 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
@@ -650,12 +715,12 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
 
           {/* Local Reference Tabs */}
           <div className="card-surface p-5">
-            <div className="mb-3 flex gap-2 border-b border-slate-100 pb-2 text-xs font-semibold">
+            <div className="mb-3.5 flex gap-1 rounded-xl border border-[#EAE4D8] bg-[#FAF8F3] p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setInfoTab('logic')}
-                className={`rounded-lg px-3 py-1.5 ${
-                  infoTab === 'logic' ? 'bg-[#1E3A5F] text-white' : 'text-slate-600 hover:bg-slate-100'
+                className={`flex-1 rounded-lg px-2.5 py-1.5 transition-all ${
+                  infoTab === 'logic' ? 'bg-[#1E3A5F] text-white shadow-sm' : 'text-slate-600 hover:bg-white/80'
                 }`}
               >
                 参考逻辑链
@@ -663,8 +728,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               <button
                 type="button"
                 onClick={() => setInfoTab('colloc')}
-                className={`rounded-lg px-3 py-1.5 ${
-                  infoTab === 'colloc' ? 'bg-[#1E3A5F] text-white' : 'text-slate-600 hover:bg-slate-100'
+                className={`flex-1 rounded-lg px-2.5 py-1.5 transition-all ${
+                  infoTab === 'colloc' ? 'bg-[#1E3A5F] text-white shadow-sm' : 'text-slate-600 hover:bg-white/80'
                 }`}
               >
                 推荐搭配 ({activeLevel.targetCollocations.length})
@@ -672,8 +737,8 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
               <button
                 type="button"
                 onClick={() => setInfoTab('model')}
-                className={`rounded-lg px-3 py-1.5 ${
-                  infoTab === 'model' ? 'bg-[#1E3A5F] text-white' : 'text-slate-600 hover:bg-slate-100'
+                className={`flex-1 rounded-lg px-2.5 py-1.5 transition-all ${
+                  infoTab === 'model' ? 'bg-[#1E3A5F] text-white shadow-sm' : 'text-slate-600 hover:bg-white/80'
                 }`}
               >
                 {progress.customModels[activeLevel.id] ? '定制范文 ★' : '参考范文'}
@@ -776,63 +841,79 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
         <div className="space-y-4 lg:col-span-7">
           <div className="card-surface p-5">
             {/* Timer & Word Bar */}
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#F6F4EF] px-3 py-1.5 font-mono text-sm font-bold text-[#1E3A5F]">
-                  <Clock className="h-4 w-4 text-[#0D9488]" />
-                  {minStr}:{secStr}
+            <div className="mb-3 space-y-2.5 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4D8] bg-[#FAF8F3] px-3 py-1.5 font-mono text-sm font-bold text-[#1E3A5F]">
+                    <Clock className="h-4 w-4 text-[#0D9488]" />
+                    {minStr}:{secStr}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTimerRunning((r) => !r)}
+                    className="rounded-xl border border-slate-200/90 bg-white p-1.5 text-slate-600 shadow-sm transition hover:bg-slate-50"
+                    title={timerRunning ? '暂停计时' : '开始计时'}
+                  >
+                    {timerRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setSecondsLeft(activeLevel.timeLimitMin * 60);
+                    }}
+                    className="rounded-xl border border-slate-200/90 bg-white p-1.5 text-slate-600 shadow-sm transition hover:bg-slate-50"
+                    title="重置计时器"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setTimerRunning((r) => !r)}
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-                  title={timerRunning ? '暂停计时' : '开始计时'}
-                >
-                  {timerRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setSecondsLeft(activeLevel.timeLimitMin * 60);
-                  }}
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-                  title="重置计时器"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </button>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span
+                    className={`rounded-lg px-2 py-1 font-bold ${
+                      wordCount >= activeLevel.wordTarget
+                        ? 'bg-teal-50 text-[#0D9488]'
+                        : 'bg-slate-100/80 text-slate-700'
+                    }`}
+                  >
+                    词数：{wordCount} / {activeLevel.wordTarget}
+                  </span>
+                  <span className="text-slate-400">段落：{paraCount}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCompareMode((m) => !m)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition ${
+                      compareMode
+                        ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-sm'
+                        : 'border-slate-300/90 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Columns2 className="h-3.5 w-3.5" />
+                    {compareMode ? '关闭范文对照' : '双栏范文对照'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingDraft}
+                    onClick={handleSaveDraftOnly}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300/90 bg-white px-2.5 py-1 font-semibold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {savingDraft ? '保存中' : '存草稿'}
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span
-                  className={`font-bold ${
-                    wordCount >= activeLevel.wordTarget ? 'text-[#0D9488]' : 'text-slate-600'
+              {/* Live Word Progress Hairline */}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    wordCount >= activeLevel.wordTarget
+                      ? 'bg-gradient-to-r from-[#0D9488] to-[#14B8A6]'
+                      : 'bg-gradient-to-r from-[#1E3A5F] to-[#5B4FE9]'
                   }`}
-                >
-                  词数：{wordCount} / {activeLevel.wordTarget}
-                </span>
-                <span className="text-slate-400">段落：{paraCount}</span>
-                <button
-                  type="button"
-                  onClick={() => setCompareMode((m) => !m)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
-                    compareMode
-                      ? 'border-[#0D9488] bg-[#0D9488] text-white'
-                      : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <Columns2 className="h-3.5 w-3.5" />
-                  {compareMode ? '关闭范文对照' : '双栏范文对照'}
-                </button>
-                <button
-                  type="button"
-                  disabled={savingDraft}
-                  onClick={handleSaveDraftOnly}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {savingDraft ? '保存中' : '存草稿'}
-                </button>
+                  style={{ width: `${wordProgressPct}%` }}
+                />
               </div>
             </div>
 
@@ -949,33 +1030,49 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
             ).length;
 
             return (
-              <div className="card-surface border-indigo-200 p-5 space-y-5">
+              <div className="card-surface overflow-hidden border-indigo-200/90 p-5 space-y-5">
                 {/* 1. Overall Score + Comprehensive Summary */}
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
-                  <div className="space-y-1.5 flex-1">
-                    <h3 className="text-base font-extrabold text-slate-900">
-                      AI 考官深度精批报告 · 逐句升格与地道全文（已自动同步记忆库）
-                    </h3>
-                    <p className="whitespace-pre-line text-xs sm:text-[13px] leading-6 text-slate-700">
-                      {gradeRes.summaryZh}
-                    </p>
-                  </div>
-                  <div className="shrink-0 self-start rounded-xl bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] px-5 py-2.5 text-center text-white shadow-sm">
-                    <div className="text-[10px] opacity-85">综合预估分</div>
-                    <div className="text-2xl font-extrabold">{gradeRes.band ?? '-'}</div>
+                <div className="-mx-5 -mt-5 border-b border-indigo-100/80 bg-gradient-to-r from-[#1E3A5F]/[0.04] via-indigo-50/45 to-teal-50/35 px-5 py-4">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-[#5B4FE9] shadow-sm">
+                        <Sparkles className="h-3 w-3" />
+                        已自动同步个人记忆库
+                      </div>
+                      <h3 className="text-base font-extrabold text-slate-900">
+                        AI 考官深度精批报告 · 逐句升格与地道全文
+                      </h3>
+                      <p className="whitespace-pre-line text-xs sm:text-[13px] leading-6 text-slate-700">
+                        {gradeRes.summaryZh}
+                      </p>
+                    </div>
+                    <div className="shrink-0 self-start rounded-2xl bg-gradient-to-br from-[#5B4FE9] to-[#7C3AED] px-5 py-3 text-center text-white shadow-md ring-1 ring-inset ring-white/25">
+                      <div className="text-[10px] uppercase tracking-wider opacity-85">Band Score</div>
+                      <div className="mt-0.5 text-2xl font-extrabold">{gradeRes.band ?? '-'}</div>
+                    </div>
                   </div>
                 </div>
 
                 {/* 2. SubScores + 4 Criteria Detailed Feedback */}
                 {gradeRes.subScores && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-center text-xs">
-                      {Object.entries(gradeRes.subScores).map(([k, v]) => (
-                        <div key={k} className="rounded-xl border border-slate-100 bg-[#F6F4EF] p-2.5">
-                          <div className="text-[11px] font-semibold text-slate-500">{k}</div>
-                          <div className="mt-0.5 text-lg font-extrabold text-[#1E3A5F]">{String(v)}</div>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
+                      {Object.entries(gradeRes.subScores).map(([k, v]) => {
+                        const scoreNum = Math.min(9, Math.max(0, Number(v) || 0));
+                        const pct = Math.round((scoreNum / 9) * 100);
+                        return (
+                          <div key={k} className="card-paper p-3 text-center">
+                            <div className="text-[11px] font-semibold text-slate-500">{k}</div>
+                            <div className="mt-0.5 text-lg font-extrabold text-[#1E3A5F]">{String(v)}</div>
+                            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-200/80">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#5B4FE9] to-[#0D9488]"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {gradeRes.criteriaFeedbackZh && (
@@ -1078,17 +1175,17 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                             </div>
 
                             <div className="space-y-1.5">
-                              <div className="rounded-lg bg-rose-50/70 px-3 py-2 font-serif text-[13px] leading-relaxed text-rose-800">
+                              <div className="rounded-lg border-l-2 border-l-rose-400 bg-rose-50/70 px-3 py-2 font-editorial text-[13.5px] leading-relaxed text-rose-800">
                                 <span className="mr-1.5 font-sans text-[10px] font-bold uppercase text-rose-500">原句</span>
                                 {orig}
                               </div>
                               {showGrammarStep && (
-                                <div className="rounded-lg bg-amber-50/70 px-3 py-2 font-serif text-[13px] leading-relaxed text-amber-900">
+                                <div className="rounded-lg border-l-2 border-l-amber-400 bg-amber-50/70 px-3 py-2 font-editorial text-[13.5px] leading-relaxed text-amber-900">
                                   <span className="mr-1.5 font-sans text-[10px] font-bold text-amber-700">基础纠错</span>
                                   {corrected}
                                 </div>
                               )}
-                              <div className="rounded-lg bg-teal-50/80 px-3 py-2 font-serif text-[13px] font-semibold leading-relaxed text-[#0B6B63]">
+                              <div className="rounded-lg border-l-2 border-l-[#0D9488] bg-teal-50/80 px-3 py-2 font-editorial text-[13.5px] font-semibold leading-relaxed text-[#0B6B63]">
                                 <span className="mr-1.5 font-sans text-[10px] font-bold text-[#0D9488]">地道升格</span>
                                 {fixed}
                               </div>
@@ -1153,7 +1250,7 @@ export function WorkspacePage({ taskType }: { taskType: 'Task 2' | 'Task 1' }) {
                       </div>
                     </div>
 
-                    <div className="whitespace-pre-line rounded-xl border border-teal-200/80 bg-[#FCFBF9] p-4 font-serif text-[14px] leading-7 text-slate-900">
+                    <div className="card-paper whitespace-pre-line border-teal-200/80 p-4 font-editorial text-[14.5px] leading-7 text-slate-900 sm:p-5">
                       {fullEssay}
                     </div>
 

@@ -95,22 +95,22 @@ export function UserAiModal() {
   const prices = settings?.prices;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-md">
+      <div className="animate-modal-enter max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/80 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.35)]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-6 py-4 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED] text-white shadow-sm">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">AI 接入模式与积分钱包</h2>
+              <h2 className="text-base font-extrabold text-slate-900">AI 接入模式与积分钱包</h2>
               <p className="text-xs text-slate-500">1 积分 = ¥1.00 人民币 · 闲置状态下 0 Token 消耗</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setAiModalOpen(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { SEED_DATA } from '../data/seedData';
 import { apiFetch, getAuthToken, setAuthToken } from '../lib/api';
 import type { SitePublicInfo, SubmissionItem, UserProfile, UserProgressData } from '../types';
@@ -189,11 +190,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {toast && (
         <div className="fixed top-16 left-4 right-4 z-[90] mx-auto max-w-sm md:top-auto md:bottom-6 md:left-auto md:right-4">
           <div
-            className={`rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${
-              toast.type === 'err' ? 'bg-rose-600' : 'bg-[#1E3A5F]'
+            className={`animate-toast-enter flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium text-white shadow-[0_14px_34px_-8px_rgba(15,23,42,0.38)] backdrop-blur-md ${
+              toast.type === 'err'
+                ? 'border-rose-400/30 bg-rose-600/95'
+                : 'border-white/15 bg-[#162C49]/95'
             }`}
           >
-            {toast.text}
+            {toast.type === 'err' ? (
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-100" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2DD4BF]" />
+            )}
+            <span className="leading-snug">{toast.text}</span>
           </div>
         </div>
       )}

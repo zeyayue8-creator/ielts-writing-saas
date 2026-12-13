@@ -225,33 +225,37 @@ export function HistoryPage() {
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <RevealOnScroll delayMs={0}>
-          <div className="card-surface p-4">
-            <div className="text-xs text-slate-500">真题闯关总进度</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#1E3A5F]">
+          <div className="card-surface relative overflow-hidden p-4">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1E3A5F] to-[#3B669C]" />
+            <div className="text-xs font-medium text-slate-500">真题闯关总进度</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-[#1E3A5F]">
               {stats.doneTotal} <span className="text-sm font-medium text-slate-400">/ {SEED_DATA.levels.length}</span>
             </div>
           </div>
         </RevealOnScroll>
         <RevealOnScroll delayMs={60}>
-          <div className="card-surface p-4">
-            <div className="text-xs text-slate-500">AI 均分 / 最高分</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#5B4FE9]">
+          <div className="card-surface relative overflow-hidden p-4">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#5B4FE9] to-[#7C3AED]" />
+            <div className="text-xs font-medium text-slate-500">AI 均分 / 最高分</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-[#5B4FE9]">
               {stats.avgBand} <span className="text-sm font-medium text-slate-400">/ {stats.bestBand}</span>
             </div>
           </div>
         </RevealOnScroll>
         <RevealOnScroll delayMs={120}>
-          <div className="card-surface p-4">
-            <div className="text-xs text-slate-500">累计实战写作字数</div>
-            <div className="mt-1 text-2xl font-extrabold text-slate-900">
+          <div className="card-surface relative overflow-hidden p-4">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-slate-600 to-slate-400" />
+            <div className="text-xs font-medium text-slate-500">累计实战写作字数</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-slate-900">
               {stats.totalWords.toLocaleString()} <span className="text-sm font-medium text-slate-400">词</span>
             </div>
           </div>
         </RevealOnScroll>
         <RevealOnScroll delayMs={180}>
-          <div className="card-surface p-4">
-            <div className="text-xs text-slate-500">完全掌握 (3星) 词搭</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#0D9488]">
+          <div className="card-surface relative overflow-hidden p-4">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#0D9488] to-[#14B8A6]" />
+            <div className="text-xs font-medium text-slate-500">完全掌握 (3星) 词搭</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-[#0D9488]">
               {stats.masteredCount} <span className="text-sm font-medium text-slate-400">项</span>
             </div>
           </div>
@@ -293,26 +297,39 @@ export function HistoryPage() {
                   return (
                     <g>
                       <line x1="36" y1={ty} x2="440" y2={ty} stroke="#0D9488" strokeDasharray="5 4" strokeWidth="1.5" />
-                      <text x="438" y={ty - 4} textAnchor="end" fontSize="9" fontWeight="700" fill="#0D9488">
+                      <rect x="42" y={ty - 14} width="60" height="14" rx="4" fill="#FCFBF9" fillOpacity="0.92" />
+                      <text x="46" y={ty - 4} textAnchor="start" fontSize="9" fontWeight="700" fill="#0D9488">
                         Target {targetBand}
                       </text>
                     </g>
                   );
                 })()}
-                {/* Polyline */}
+                {/* Gradient Area + Polyline */}
                 {(() => {
                   const recent = stats.scored.slice(-10);
                   const xAt = (i: number) =>
                     recent.length === 1 ? 238 : 48 + (i / (recent.length - 1)) * 380;
                   const yAt = (band: number) => 160 - ((Math.max(4, Math.min(9, band)) - 4) / 5) * 135;
                   const pts = recent.map((s, i) => `${xAt(i)},${yAt(s.bandScore)}`).join(' ');
+                  const areaPts =
+                    recent.length > 1
+                      ? `${xAt(0)},160 ${pts} ${xAt(recent.length - 1)},160`
+                      : '';
                   return (
                     <g>
-                      <polyline fill="none" stroke="#5B4FE9" strokeWidth="2.5" points={pts} />
+                      <defs>
+                        <linearGradient id="bandAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#5B4FE9" stopOpacity="0.22" />
+                          <stop offset="100%" stopColor="#5B4FE9" stopOpacity="0.01" />
+                        </linearGradient>
+                      </defs>
+                      {areaPts && <polygon fill="url(#bandAreaGrad)" points={areaPts} />}
+                      <polyline fill="none" stroke="#5B4FE9" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={pts} />
                       {recent.map((s, i) => (
                         <g key={s.id}>
+                          <circle cx={xAt(i)} cy={yAt(s.bandScore)} r="6" fill="#5B4FE9" fillOpacity="0.14" />
                           <circle cx={xAt(i)} cy={yAt(s.bandScore)} r="4" fill="#FFFFFF" stroke="#5B4FE9" strokeWidth="2.2" />
-                          <text x={xAt(i)} y={yAt(s.bandScore) - 7} textAnchor="middle" fontSize="9" fontWeight="700" fill="#5B4FE9">
+                          <text x={xAt(i)} y={yAt(s.bandScore) - 9} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#5B4FE9">
                             {s.bandScore}
                           </text>
                         </g>
